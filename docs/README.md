@@ -86,7 +86,9 @@ Unit tests cover the keymap, sequence machine, parser, resolvers, exports, ghost
 
 ## Deployment
 
-Cloudflare is the chosen platform. `wrangler.jsonc` serves the SPA as Workers static assets and routes `/v1/*` to the Worker. `npm run deploy` builds and deploys. The first real deploy is still pending an account.
+Live at **https://typewraith.techadmin-e9e.workers.dev**.
+
+Cloudflare serves the SPA as Workers static assets and routes `/v1/*` to the Worker. `wrangler.jsonc` binds Workers AI (`AI`), KV rate limiting (`RATE_LIMIT`), and the `@cf/meta/llama-3.3-70b-instruct-fp8-fast` model. `npm run deploy` builds and deploys. The Worker is same-origin and also allows the local Vite origin for development.
 
 ## Known limitations
 

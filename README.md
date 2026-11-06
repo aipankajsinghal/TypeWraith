@@ -4,7 +4,9 @@
 
 TypeWraith is a keyboard-only writing tool where dot commands drive an LLM. Lines that start with a period are in-band instructions inside the document. Run one, and the answer appears as dim ghost text that you accept or dismiss. One undo reverses an accepted suggestion.
 
-**Kiroween 2026 submission.** Live app URL is added after the first Cloudflare deploy (`T-M7-16`). Until then, run the production preview locally.
+**Live app:** https://typewraith.techadmin-e9e.workers.dev
+
+Built for **Kiroween 2026**.
 
 ## Features
 

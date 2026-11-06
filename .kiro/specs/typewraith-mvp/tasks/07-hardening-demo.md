@@ -2,7 +2,7 @@
 
 **Priority**: P0  
 **Depends on**: M0–M4, M6  
-**Status**: in progress (code, tests, and docs done; deployment, live URL, rehearsal, and posts pending a Cloudflare account)  
+**Status**: in progress (code, tests, docs, and deployment done; rehearsal, screenshots, video, and posts pending)  
 **Requirements**: NFR-001, NFR-004, NFR-007, CON-002, CON-004
 
 ## Goal
@@ -36,8 +36,8 @@ The P0 demo is reliable: tests cover the critical paths, performance is acceptab
 - [ ] `T-M7-12` — Rehearse the 3-minute demo twice, including an offline segment (`CON-004-AC-1`)
 - [x] `T-M7-13` — Record known limitations in the README (`CON-004-AC-2`)
 - [x] `T-M7-14` — Add the Cloudflare deploy config (Workers static assets or Pages per M0 decision) with SPA fallback and base path (`CON-004-AC-3`)
-- [ ] `T-M7-15` — Deploy the Worker and set `ALLOWED_ORIGINS` to the public frontend origin (`CON-004-AC-3`, `NFR-005-AC-5`)
-- [ ] `T-M7-16` — Deploy the frontend and verify the public URL in a private window, including one real AI request (`CON-004-AC-3`)
+- [x] `T-M7-15` — Deploy the Worker and set `ALLOWED_ORIGINS` to the public frontend origin (`CON-004-AC-3`, `NFR-005-AC-5`)
+- [x] `T-M7-16` — Deploy the frontend and verify the public URL in a private window, including one real AI request (`CON-004-AC-3`)
 - [ ] `T-M7-17` — Confirm the deployment stays available and free to test through the judging period (`CON-004-AC-3`)
 - [ ] `T-M7-18` — Add an OSI license and confirm the repo is public with `.kiro/` at the root (`CON-002-AC-4`)
 - [ ] `T-M7-19` — Record the public URL, repo URL, and video URL in the submission notes (`CON-002-AC-5`)

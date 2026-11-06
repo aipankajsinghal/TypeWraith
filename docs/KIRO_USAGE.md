@@ -90,4 +90,4 @@ As of this write-up: 94 unit/property tests and 21 Playwright tests pass.
 
 ## 9. What Kiro did not do
 
-Kiro did not deploy the app or verify the real Workers AI model; those need a Cloudflare account (`T-M0-15`, `T-M4-16`, `T-M4-18`). The AI gateway is covered by a mocked SSE contract in E2E and a mock provider in the Worker. That gap is recorded rather than hidden.
+Kiro did not set Cloudflare spending caps or harden real provider error mapping (`T-M4-16`, `T-M4-18`). The app is deployed at https://typewraith.techadmin-e9e.workers.dev and a real Workers AI request was verified end to end. The AI gateway is also covered by a mocked SSE contract in E2E and a mock provider in the Worker.

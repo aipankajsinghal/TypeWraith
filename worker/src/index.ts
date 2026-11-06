@@ -8,7 +8,7 @@ import { encodeSse, sseResponse } from './sse';
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_TEXT_CHARS = 8_000;
-const DEFAULT_MODEL = '@cf/meta/llama-3.1-8b-instruct-fp8';
+const DEFAULT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 interface AiBody {
   directive?: unknown;
@@ -29,7 +29,8 @@ function allowedOrigins(env: Env): string[] {
 function corsFor(request: Request, env: Env): Record<string, string> | null {
   const origin = request.headers.get('Origin');
   if (!origin) return {};
-  if (!allowedOrigins(env).includes(origin)) return null;
+  const sameOrigin = origin === new URL(request.url).origin;
+  if (!sameOrigin && !allowedOrigins(env).includes(origin)) return null;
   return { 'access-control-allow-origin': origin, vary: 'Origin' };
 }
 

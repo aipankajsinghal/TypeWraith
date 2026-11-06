@@ -76,8 +76,8 @@ These were explicitly deferred by `requirements.md`.
 
 ### 3.1 AI Provider and Model
 
-- **MVP default: Cloudflare Workers AI** through the `env.AI` binding. Candidate model: `@cf/meta/llama-3.1-8b-instruct-fp8`.
-- **Model availability must be verified in the actual Cloudflare account before M4.** `@cf/meta/llama-3.1-8b-instruct` is deprecated and redirects to the unavailable-model catalogue. Do not hardcode a model: read `AI_MODEL` from `wrangler.toml` vars, fail closed with a clear error if the binding rejects it, and record the verified model in `design.md` when confirmed.
+- **MVP default: Cloudflare Workers AI** through the `env.AI` binding. Verified model: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. The initial `@cf/meta/llama-3.1-8b-instruct-fp8` candidate was available but too weak for reliable rewriting.
+- **Model availability was verified in the actual Cloudflare account before deploy.** `@cf/meta/llama-3.1-8b-instruct` is deprecated and redirects to the unavailable-model catalogue. Do not hardcode a model: read `AI_MODEL` from `wrangler.jsonc` vars, fail closed with a clear error if the binding rejects it, and record the verified model in `design.md` when confirmed.
 - Rationale: no external API key to store, streaming support, free-tier friendly, edge latency, one deployable unit. It satisfies NFR-005 without a secret.
 - **Provider abstraction**: `worker/src/providers/provider.ts` defines `stream(request): AsyncIterable<Delta>`; `workers-ai.ts` is the default. `openai.ts` and `anthropic.ts` are optional adapters that read secrets `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`.
 - The client never selects an arbitrary provider; the worker reads `AI_PROVIDER` (default `workers-ai`) from `wrangler.toml` vars.
@@ -91,7 +91,7 @@ Use **SSE over `fetch`** (not `EventSource`: the request is a POST with a JSON b
 
 ```
 event: meta
-data: {"requestId":"...","model":"@cf/meta/llama-3.1-8b-instruct-fp8"}
+data: {"requestId":"...","model":"@cf/meta/llama-3.3-70b-instruct-fp8-fast"}
 
 event: delta
 data: {"text":"Tightened "}
