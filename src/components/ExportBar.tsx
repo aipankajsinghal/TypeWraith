@@ -2,12 +2,21 @@ export type ExportKind = 'markdown' | 'plaintext' | 'source';
 
 export interface ExportBarProps {
   onExport: (kind: ExportKind) => void;
+  onPreview: () => void;
 }
 
-export default function ExportBar({ onExport }: ExportBarProps) {
+export default function ExportBar({ onExport, onPreview }: ExportBarProps) {
   return (
     <div className="flex items-center gap-2 border-b border-(--dim) px-4 py-1 text-xs">
       <span className="mr-2 text-(--dim)">Export:</span>
+      <button
+        type="button"
+        onClick={onPreview}
+        className="border border-(--dim) px-2 py-0.5 text-(--fg) hover:border-(--fg)"
+        data-testid="preview-button"
+      >
+        Preview
+      </button>
       <button
         type="button"
         onClick={() => onExport('markdown')}

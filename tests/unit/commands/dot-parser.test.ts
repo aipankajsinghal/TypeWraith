@@ -109,6 +109,13 @@ describe('target resolution (FR-006-AC-10)', () => {
     });
   });
 
+  it('targets only the paragraph after a directive', () => {
+    const text = '.ai tighten\nOld paragraph text.\n\n';
+    const target = resolveAiTarget(text, 0);
+    expect(target?.text).toBe('Old paragraph text.');
+    expect(target?.from).toBe('.ai tighten\n'.length);
+  });
+
   it('returns null for a blank line or a directive with no target', () => {
     const blank = text.indexOf('\n\n') + 1;
     expect(resolveAiTarget(text, blank)).toBeNull();

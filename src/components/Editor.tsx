@@ -18,7 +18,9 @@ import { commitDocument } from '../storage/documents';
 import { storageErrorMessage } from '../storage/persist';
 import { createSnapshot } from '../storage/snapshots';
 import ExportBar, { type ExportKind } from './ExportBar';
+import GhostDiff from './GhostDiff';
 import PrefixMenu, { type PrefixMenuOption } from './PrefixMenu';
+import PreviewModal from './PreviewModal';
 import StatusBar from './StatusBar';
 
 export interface EditorProps {
@@ -58,6 +60,12 @@ export default function Editor({
     length: document.content.length,
   });
   const [aiState, setAiState] = useState<GhostPhase>('idle');
+  const [ghostCard, setGhostCard] = useState<{
+    original: string;
+    suggestion: string;
+    type: 'replace' | 'insert';
+  } | null>(null);
+  const [previewText, setPreviewText] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ prefix: string; options: PrefixMenuOption[] } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -109,6 +117,7 @@ export default function Editor({
       abort = null;
       ghost.cancel();
       viewRef.current?.dispatch({ effects: setGhostEffect.of(null) });
+      setGhostCard(null);
       setAiState('idle');
       setMessage('AI suggestion rejected');
     };
@@ -138,6 +147,7 @@ export default function Editor({
         selection: EditorSelection.single(request.from + text.length),
         userEvent: 'ai.accept',
       });
+      setGhostCard(null);
       setAiState('idle');
       setMessage('AI accepted — ^U to undo');
     };
@@ -163,6 +173,7 @@ export default function Editor({
 
       const controller = new AbortController();
       abort = controller;
+      setGhostCard({ original: payload.originalText, suggestion: '', type: payload.type });
       setAiState('requested');
       setMessage('AI: requesting…');
 
@@ -184,14 +195,22 @@ export default function Editor({
           onDelta: (text) => {
             ghost.append(text);
             const snapshot = ghost.snapshot;
-            if (viewRef.current && snapshot.request) {
+            const request = snapshot.request;
+            if (viewRef.current && request) {
               viewRef.current.dispatch({
                 effects: setGhostEffect.of({
-                  from: snapshot.request.from,
-                  to: snapshot.request.to,
+                  from: request.from,
+                  to: request.to,
                   text: snapshot.text,
-                  type: snapshot.request.type,
+                  type: request.type,
                 }),
+              });
+            }
+            if (request) {
+              setGhostCard({
+                original: request.originalText,
+                suggestion: snapshot.text,
+                type: request.type,
               });
             }
             setAiState('streaming');
@@ -209,6 +228,7 @@ export default function Editor({
           if (controller.signal.aborted) return;
           ghost.fail(error instanceof Error ? error.message : String(error));
           viewRef.current?.dispatch({ effects: setGhostEffect.of(null) });
+          setGhostCard(null);
           setAiState('error');
           setMessage(`AI error: ${error instanceof Error ? error.message : String(error)}`);
         });
@@ -283,6 +303,7 @@ export default function Editor({
           abort?.abort();
           abort = null;
           view.dispatch({ effects: setGhostEffect.of(null) });
+          setGhostCard(null);
           setAiState('idle');
           setMessage('Suggestion is stale; run the directive again');
         }
@@ -316,12 +337,27 @@ export default function Editor({
     setMessage(`Exported ${kind}`);
   };
 
+  const handlePreview = (): void => {
+    setPreviewText(viewRef.current?.state.doc.toString() ?? '');
+  };
+
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <ExportBar onExport={handleExport} />
+      <ExportBar onExport={handleExport} onPreview={handlePreview} />
       <StatusBar status={status} fileName={document.title} aiState={aiState} message={message} />
       <div ref={hostRef} className="min-h-0 flex-1 overflow-hidden" data-testid="editor" />
+      {ghostCard && ['requested', 'streaming', 'ready'].includes(aiState) ? (
+        <GhostDiff
+          original={ghostCard.original}
+          suggestion={ghostCard.suggestion}
+          type={ghostCard.type}
+          streaming={aiState === 'requested' || aiState === 'streaming'}
+        />
+      ) : null}
       {menu ? <PrefixMenu prefix={menu.prefix} options={menu.options} /> : null}
+      {previewText !== null ? (
+        <PreviewModal text={previewText} onClose={() => setPreviewText(null)} />
+      ) : null}
     </div>
   );
 }

@@ -118,7 +118,7 @@ export function isRecognized(dot: ParsedDot): boolean {
   return dot.kind !== 'unknown';
 }
 
-function paragraphAt(text: string, offset: number): TextRange | null {
+function paragraphAt(text: string, offset: number, minLine = 1): TextRange | null {
   const line = lineAt(text, offset);
   if (line.text.trim() === '') return null;
 
@@ -126,7 +126,7 @@ function paragraphAt(text: string, offset: number): TextRange | null {
   let first = line.number;
   let last = line.number;
 
-  while (first > 1 && (lines[first - 2] ?? '').trim() !== '') first -= 1;
+  while (first > minLine && (lines[first - 2] ?? '').trim() !== '') first -= 1;
   while (last < lines.length && (lines[last] ?? '').trim() !== '') last += 1;
 
   const from = lineStartAt(text, first);
@@ -152,7 +152,7 @@ export function resolveAiTarget(
     const lines = text.split('\n');
     for (let number = line.number + 1; number <= lines.length; number += 1) {
       if ((lines[number - 1] ?? '').trim() !== '') {
-        return paragraphAt(text, lineStartAt(text, number));
+        return paragraphAt(text, lineStartAt(text, number), line.number + 1);
       }
     }
     return null;
