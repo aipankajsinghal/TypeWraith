@@ -320,7 +320,7 @@ type CommandIntent =
   | { kind: 'block'; block: BlockState | null }
   | { kind: 'preferences'; prefs: Partial<Preferences> }
   | { kind: 'compound'; intents: readonly CommandIntent[] }
-  | { kind: 'effect'; effect: 'save' | 'save-and-exit' | 'quit' | 'export' | 'ai-run' | 'undo' | 'redo'; payload?: unknown }
+  | { kind: 'effect'; effect: 'save' | 'save-and-exit' | 'quit' | 'export' | 'ai-run' | 'ghost-accept' | 'ghost-reject' | 'undo' | 'redo'; payload?: unknown }
   | { kind: 'noop' };
 interface Command { id: string; run(ctx: CommandContext): CommandIntent | Promise<CommandIntent>; }
 ```

@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { EditorSelection } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
+import { useEffect, useRef, useState } from 'react';
+import { streamAi } from '../ai/client';
+import { GhostController, type GhostPhase, type GhostRequest } from '../ai/ghost-text';
+import type { AiRunPayload } from '../commands/handlers/ai';
 import { registerDefaultHandlers } from '../commands/handlers';
 import { formatCombo, resolveBindings } from '../commands/keymap';
 import { CommandRegistry, type Preferences } from '../commands/registry';
 import { createEditor, type EditorStatus } from '../editor/cm-setup';
+import { setGhostEffect } from '../editor/decorations/ghost-text';
+import { docVersionField } from '../editor/state';
 import { downloadText } from '../export/download';
 import { exportMarkdown, exportPlaintext, exportSource } from '../export/markdown';
 import ExportBar, { type ExportKind } from './ExportBar';
@@ -32,6 +38,7 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
     mode: 'compatible',
     overwrite: false,
   });
+  const [aiState, setAiState] = useState<GhostPhase>('idle');
   const [menu, setMenu] = useState<{ prefix: string; options: PrefixMenuOption[] } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -43,6 +50,8 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
     if (!hostRef.current) return;
 
     const registry = registerDefaultHandlers(new CommandRegistry());
+    const ghost = new GhostController();
+    let abort: AbortController | null = null;
 
     const optionsFor = (combos: string[]): PrefixMenuOption[] => {
       const mode = prefsRef.current.keyboardMode;
@@ -56,6 +65,116 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
           combo: formatCombo(binding.combos[combos.length] ?? ''),
           label: binding.description,
         }));
+    };
+
+    const rejectGhost = (): void => {
+      abort?.abort();
+      abort = null;
+      ghost.cancel();
+      viewRef.current?.dispatch({ effects: setGhostEffect.of(null) });
+      setAiState('idle');
+      setMessage('AI suggestion rejected');
+    };
+
+    const acceptGhost = (): void => {
+      const acceptance = ghost.accept();
+      if (!acceptance) {
+        setMessage('No AI suggestion to accept');
+        return;
+      }
+
+      abort?.abort();
+      abort = null;
+      const view = viewRef.current;
+      if (!view) return;
+
+      const { request, text } = acceptance;
+      view.dispatch({ effects: setGhostEffect.of(null) });
+      view.dispatch({
+        changes: [
+          {
+            from: request.from,
+            to: request.type === 'insert' ? request.from : request.to,
+            insert: text,
+          },
+        ],
+        selection: EditorSelection.single(request.from + text.length),
+        userEvent: 'ai.accept',
+      });
+      setAiState('idle');
+      setMessage('AI accepted — ^U to undo');
+    };
+
+    const startAi = (payload: AiRunPayload): void => {
+      const view = viewRef.current;
+      if (!view) return;
+
+      const request: GhostRequest = {
+        requestId: crypto.randomUUID(),
+        type: payload.type,
+        from: payload.from,
+        to: payload.to,
+        instruction: payload.instruction,
+        originalText: payload.originalText,
+        docChangeSeq: view.state.field(docVersionField),
+      };
+
+      if (!ghost.begin(request)) {
+        setMessage('AI request already in progress');
+        return;
+      }
+
+      const controller = new AbortController();
+      abort = controller;
+      setAiState('requested');
+      setMessage('AI: requesting…');
+
+      const sourceText =
+        payload.directive === 'ghost' ? (payload.context ?? '') : payload.originalText;
+      const bodyText = sourceText.trim() === '' ? '(empty document)' : sourceText;
+
+      void streamAi(
+        {
+          directive: payload.directive,
+          instruction: payload.instruction,
+          text: bodyText,
+          context: payload.context,
+          type: payload.type,
+          words: payload.words,
+        },
+        {
+          signal: controller.signal,
+          onDelta: (text) => {
+            ghost.append(text);
+            const snapshot = ghost.snapshot;
+            if (viewRef.current && snapshot.request) {
+              viewRef.current.dispatch({
+                effects: setGhostEffect.of({
+                  from: snapshot.request.from,
+                  to: snapshot.request.to,
+                  text: snapshot.text,
+                  type: snapshot.request.type,
+                }),
+              });
+            }
+            setAiState('streaming');
+            setMessage('AI: streaming…');
+          },
+        },
+      )
+        .then(() => {
+          if (controller.signal.aborted) return;
+          ghost.finish();
+          setAiState(ghost.snapshot.phase);
+          setMessage('AI: ready — accept or Esc');
+        })
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) return;
+          ghost.fail(error instanceof Error ? error.message : String(error));
+          viewRef.current?.dispatch({ effects: setGhostEffect.of(null) });
+          setAiState('error');
+          setMessage(`AI error: ${error instanceof Error ? error.message : String(error)}`);
+        });
     };
 
     const handle = createEditor({
@@ -77,21 +196,41 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
             mode: updated.keyboardMode,
           }));
         },
-        onEffect: (effect) => {
-          if (effect === 'save') setMessage('Saved');
-          if (effect === 'save-and-exit') setMessage('Saved — return to menu');
-          if (effect === 'quit') setMessage('Quit without saving');
-          if (effect === 'export') setMessage('Export requested');
-          if (effect === 'ai-run') setMessage('AI requested');
+        onEffect: (effect, payload) => {
+          if (effect === 'ai-run') {
+            startAi(payload as AiRunPayload);
+          } else if (effect === 'ghost-accept') {
+            acceptGhost();
+          } else if (effect === 'ghost-reject') {
+            rejectGhost();
+          } else if (effect === 'save') {
+            setMessage('Saved');
+          } else if (effect === 'save-and-exit') {
+            setMessage('Saved — return to menu');
+          } else if (effect === 'quit') {
+            setMessage('Quit without saving');
+          } else if (effect === 'export') {
+            setMessage('Export requested');
+          }
         },
       },
       onStatus: setStatus,
+      onDocChanged: (view) => {
+        if (ghost.invalidateIfStale(view.state.field(docVersionField))) {
+          abort?.abort();
+          abort = null;
+          view.dispatch({ effects: setGhostEffect.of(null) });
+          setAiState('idle');
+          setMessage('Suggestion is stale; run the directive again');
+        }
+      },
       onPrefixMenu: (prefix, combos) => setMenu({ prefix, options: optionsFor(combos) }),
       onPrefixHide: () => setMenu(null),
     });
 
     viewRef.current = handle.view;
     return () => {
+      abort?.abort();
       viewRef.current = null;
       handle.destroy();
     };
@@ -108,7 +247,7 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <ExportBar onExport={handleExport} />
-      <StatusBar status={status} fileName={fileName} message={message} />
+      <StatusBar status={status} fileName={fileName} aiState={aiState} message={message} />
       <div ref={hostRef} className="min-h-0 flex-1 overflow-hidden" data-testid="editor" />
       {menu ? <PrefixMenu prefix={menu.prefix} options={menu.options} /> : null}
     </div>

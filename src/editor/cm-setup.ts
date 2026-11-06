@@ -13,6 +13,7 @@ import { KeySequenceMachine } from '../commands/state-machine';
 import { applyIntent, buildContext, type AdapterHooks } from './command-adapter';
 import { blockHighlight } from './decorations/block-highlight';
 import { dotLineDimming } from './decorations/dot-lines';
+import { ghostDecorations, ghostField } from './decorations/ghost-text';
 import { blockField, docVersionField } from './state';
 import { retroTheme } from './theme-retro';
 
@@ -31,6 +32,7 @@ export interface EditorOptions {
   onPrefixMenu?: (prefix: string, combos: string[]) => void;
   onPrefixHide?: () => void;
   onStatus?: (status: EditorStatus) => void;
+  onDocChanged?: (view: EditorView) => void;
 }
 
 export interface EditorHandle {
@@ -114,6 +116,8 @@ export function createEditor(options: EditorOptions): EditorHandle {
       docVersionField,
       blockHighlight,
       dotLineDimming,
+      ghostField,
+      ghostDecorations,
       EditorView.lineWrapping,
       themeCompartment.of(retroTheme),
       keydown,
@@ -124,6 +128,9 @@ export function createEditor(options: EditorOptions): EditorHandle {
         { key: 'Delete', run: deleteCharForward },
       ]),
       EditorView.updateListener.of((update) => {
+        if (update.docChanged) {
+          options.onDocChanged?.(update.view);
+        }
         if (update.docChanged || update.selectionSet || update.transactions.length > 0) {
           emitStatus(update.view);
         }

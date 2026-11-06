@@ -3,10 +3,16 @@ import type { EditorStatus } from '../editor/cm-setup';
 export interface StatusBarProps {
   status: EditorStatus;
   fileName?: string;
+  aiState?: string;
   message?: string | null;
 }
 
-export default function StatusBar({ status, fileName = 'UNTITLED.TXT', message }: StatusBarProps) {
+export default function StatusBar({
+  status,
+  fileName = 'UNTITLED.TXT',
+  aiState = 'idle',
+  message,
+}: StatusBarProps) {
   return (
     <div
       data-testid="status"
@@ -17,6 +23,7 @@ export default function StatusBar({ status, fileName = 'UNTITLED.TXT', message }
       <span data-testid="status-column">C {status.column}</span>
       <span data-testid="status-overwrite">{status.overwrite ? 'OVR' : 'INS'}</span>
       <span data-testid="status-mode">{status.mode.toUpperCase()}</span>
+      <span data-testid="status-ai">AI {aiState}</span>
       {message ? <span className="ml-auto text-(--fg)">{message}</span> : null}
     </div>
   );

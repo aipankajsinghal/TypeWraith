@@ -1,4 +1,5 @@
 import type { CommandRegistry } from '../registry';
+import { registerAiHandlers } from './ai';
 import { registerBlockHandlers } from './block';
 import { registerCursorHandlers } from './cursor';
 import { registerDeleteHandlers } from './delete';
@@ -13,5 +14,6 @@ export function registerDefaultHandlers(registry: CommandRegistry): CommandRegis
   registerHistoryHandlers(registry);
   registerFileHandlers(registry);
   registerPreferenceHandlers(registry);
+  registerAiHandlers(registry);
   return registry;
 }
