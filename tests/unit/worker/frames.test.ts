@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  extractWorkersAiDelta,
-  WorkersAiFrameParser,
-} from '../../../worker/src/providers/frames';
+import { extractWorkersAiDelta, WorkersAiFrameParser } from '../../../worker/src/providers/frames';
 
 describe('Workers AI frame translation (T-M4-17)', () => {
   it('extracts the response field from a data frame', () => {
@@ -21,8 +18,6 @@ describe('Workers AI frame translation (T-M4-17)', () => {
 
   it('emits multiple deltas from one chunk', () => {
     const parser = new WorkersAiFrameParser();
-    expect(
-      parser.push('data: {"response":"a"}\ndata: {"response":"b"}\n'),
-    ).toEqual(['a', 'b']);
+    expect(parser.push('data: {"response":"a"}\ndata: {"response":"b"}\n')).toEqual(['a', 'b']);
   });
 });

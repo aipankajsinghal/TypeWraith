@@ -1,0 +1,122 @@
+import { useRef } from 'react';
+import type { Preferences } from '../commands/registry';
+import type { DocumentRecord } from '../storage/db';
+
+export interface OpeningMenuProps {
+  documents: DocumentRecord[];
+  preferences: Preferences;
+  onNew: () => void;
+  onOpen: (document: DocumentRecord) => void;
+  onImport: (name: string, content: string) => void;
+  onDelete: (document: DocumentRecord) => void;
+  onPreferencesChange: (partial: Partial<Preferences>) => void;
+}
+
+function formatDate(timestamp: number): string {
+  if (!timestamp) return 'unsaved';
+  return new Date(timestamp).toLocaleString();
+}
+
+export default function OpeningMenu({
+  documents,
+  preferences,
+  onNew,
+  onOpen,
+  onImport,
+  onDelete,
+  onPreferencesChange,
+}: OpeningMenuProps) {
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <div data-testid="opening-menu" className="mx-auto w-full max-w-3xl p-6 font-mono">
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={onNew}
+          className="border border-(--fg) px-3 py-1 text-sm text-(--fg)"
+        >
+          New document
+        </button>
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="border border-(--dim) px-3 py-1 text-sm text-(--dim)"
+        >
+          Import .txt / .md
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".txt,.md,text/plain,text/markdown"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            void file.text().then((content) => onImport(file.name, content));
+            event.target.value = '';
+          }}
+        />
+      </div>
+
+      <h2 className="mb-2 text-xs tracking-widest text-(--dim)">DOCUMENTS</h2>
+      <ul className="mb-8 divide-y divide-(--dim) border-y border-(--dim)">
+        {documents.map((document) => (
+          <li key={document.id} className="flex items-center gap-3 py-2 text-sm">
+            <button
+              type="button"
+              onClick={() => onOpen(document)}
+              className="flex-1 text-left text-(--fg) hover:underline"
+            >
+              {document.title}
+            </button>
+            <span className="text-xs text-(--dim)">{formatDate(document.updatedAt)}</span>
+            <button
+              type="button"
+              onClick={() => onDelete(document)}
+              className="border border-(--dim) px-2 py-0.5 text-xs text-(--dim) hover:border-(--fg)"
+            >
+              Delete
+            </button>
+          </li>
+        ))}
+        {documents.length === 0 ? (
+          <li className="py-3 text-sm text-(--dim)">No documents yet. Start a new one.</li>
+        ) : null}
+      </ul>
+
+      <div className="flex flex-wrap gap-6 text-xs text-(--dim)">
+        <div className="flex items-center gap-2">
+          <span>Keyboard:</span>
+          {(['compatible', 'classic'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => onPreferencesChange({ keyboardMode: mode })}
+              className={`border px-2 py-0.5 ${
+                preferences.keyboardMode === mode ? 'border-(--fg) text-(--fg)' : 'border-(--dim)'
+              }`}
+            >
+              {mode}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <span>Theme:</span>
+          {(['green', 'amber'] as const).map((theme) => (
+            <button
+              key={theme}
+              type="button"
+              onClick={() => onPreferencesChange({ theme })}
+              className={`border px-2 py-0.5 ${
+                preferences.theme === theme ? 'border-(--fg) text-(--fg)' : 'border-(--dim)'
+              }`}
+            >
+              {theme}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

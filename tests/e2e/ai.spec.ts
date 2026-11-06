@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openNewDocument } from './helpers';
 
 const SSE =
   'event: meta\ndata: {"requestId":"t","model":"mock"}\n\n' +
@@ -10,11 +11,7 @@ async function openWithDirective(page: import('@playwright/test').Page) {
   await page.route('**/v1/ai/stream', (route) =>
     route.fulfill({ status: 200, contentType: 'text/event-stream', body: SSE }),
   );
-  await page.goto('/');
-  await page.locator('.cm-content').click();
-  await page.keyboard.press('Alt+q');
-  await page.keyboard.press('r');
-  await page.keyboard.type('.ai tighten\nOld paragraph text.\n\n');
+  await openNewDocument(page, '.ai tighten\nOld paragraph text.\n\n');
   await page.keyboard.press('Alt+q');
   await page.keyboard.press('r');
 }
@@ -70,11 +67,7 @@ test.describe('AI ghost text', () => {
     await page.route('**/v1/ai/stream', (route) =>
       route.fulfill({ status: 200, contentType: 'text/event-stream', body: SSE }),
     );
-    await page.goto('/');
-    await page.locator('.cm-content').click();
-    await page.keyboard.press('Alt+q');
-    await page.keyboard.press('r');
-    await page.keyboard.type('.ghost 20\n');
+    await openNewDocument(page, '.ghost 20\n');
 
     await runDirective(page);
     await expect(page.locator('.cm-ghost-text')).toHaveText('A tighter, clearer version.');

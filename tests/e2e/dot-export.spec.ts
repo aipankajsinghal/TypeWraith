@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { openNewDocument } from './helpers';
 
 test.describe('dot commands and export', () => {
   test('dims recognized dot lines but not unknown ones', async ({ page }) => {
-    await page.goto('/');
-    await page.locator('.cm-content').click();
-    await page.keyboard.press('Alt+q');
-    await page.keyboard.press('r');
+    await openNewDocument(page);
     await page.keyboard.type('.ai tighten\nkeep this text\n.mystery x\n');
 
     const dimmed = page.locator('.cm-dot-line');
@@ -14,10 +12,7 @@ test.describe('dot commands and export', () => {
   });
 
   test('exports markdown without directives but with unknown dots', async ({ page }) => {
-    await page.goto('/');
-    await page.locator('.cm-content').click();
-    await page.keyboard.press('Alt+q');
-    await page.keyboard.press('r');
+    await openNewDocument(page);
     await page.keyboard.type('.ai tighten\nBody text\n.pa\n.unknown keep\n');
 
     const downloadPromise = page.waitForEvent('download');

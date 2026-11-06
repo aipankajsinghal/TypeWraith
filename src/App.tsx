@@ -1,19 +1,164 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Preferences } from './commands/registry';
+import BootScreen from './components/BootScreen';
 import Editor from './components/Editor';
+import OpeningMenu from './components/OpeningMenu';
+import { useStorage } from './hooks/useStorage';
+import { clearDraft } from './storage/autosave';
+import type { DocumentRecord } from './storage/db';
+import { createDocument, deleteDocument } from './storage/documents';
+import { findRecovery } from './storage/recovery';
+
+type Screen = 'boot' | 'menu' | 'editor';
 
 export default function App() {
+  const { documents, preferences, refresh, savePreferences } = useStorage();
+  const [screen, setScreen] = useState<Screen>('boot');
+  const [active, setActive] = useState<DocumentRecord | null>(null);
+  const activeRef = useRef<DocumentRecord | null>(null);
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
+
+  useEffect(() => {
+    document.documentElement.dataset['theme'] = preferences.theme;
+  }, [preferences.theme]);
+
+  const finishBoot = useCallback(() => setScreen('menu'), []);
+
+  const goToMenu = useCallback(() => {
+    setActive(null);
+    setScreen('menu');
+  }, []);
+
+  const openDocument = useCallback(async (document: DocumentRecord) => {
+    const recovery = await findRecovery(document.id);
+    let content = document.content;
+    let startsDirty = false;
+
+    if (recovery) {
+      const timestamp = new Date(recovery.draft.updatedAt).toLocaleString();
+      if (window.confirm(`Recover unsaved changes from ${timestamp}?`)) {
+        content = recovery.draft.content;
+        startsDirty = true;
+      }
+    }
+
+    setActive({ ...document, content });
+    setDirty(startsDirty);
+    setScreen('editor');
+  }, []);
+
+  const startNew = useCallback(async () => {
+    const document = await createDocument();
+    setActive(document);
+    setDirty(true);
+    setScreen('editor');
+    void refresh();
+  }, [refresh]);
+
+  const importDocument = useCallback(
+    async (name: string, content: string) => {
+      const document = await createDocument(content, name);
+      setActive(document);
+      setDirty(true);
+      setScreen('editor');
+      void refresh();
+    },
+    [refresh],
+  );
+
+  const removeDocument = useCallback(
+    async (document: DocumentRecord) => {
+      if (!window.confirm(`Delete "${document.title}"?`)) return;
+      await deleteDocument(document.id);
+      void refresh();
+    },
+    [refresh],
+  );
+
+  const changePreferences = useCallback(
+    (partial: Partial<Preferences>) => {
+      void savePreferences(partial);
+    },
+    [savePreferences],
+  );
+
+  const handleSaved = useCallback(
+    (updated: DocumentRecord) => {
+      setActive(updated);
+      setDirty(false);
+      void refresh();
+    },
+    [refresh],
+  );
+
+  const handleSaveDone = useCallback(() => {
+    goToMenu();
+    void refresh();
+  }, [goToMenu, refresh]);
+
+  const handleQuit = useCallback(async () => {
+    const current = activeRef.current;
+    if (current) await clearDraft(current.id);
+    goToMenu();
+    void refresh();
+  }, [goToMenu, refresh]);
+
+  const quitActive = useCallback(() => {
+    void handleQuit();
+  }, [handleQuit]);
+
+  if (screen === 'boot') {
+    return <BootScreen onDone={finishBoot} />;
+  }
+
   return (
     <main className="flex min-h-screen flex-col bg-(--bg) font-mono text-(--fg)">
       <header className="flex items-center justify-between border-b border-(--dim) px-4 py-2">
         <h1 data-testid="title" className="text-lg tracking-[0.3em]">
           TypeWraith
         </h1>
-        <span className="text-xs tracking-widest text-(--dim)">Some software refuses to die.</span>
+        <div className="flex items-center gap-3 text-xs text-(--dim)">
+          <span className="hidden tracking-widest sm:inline">Some software refuses to die.</span>
+          <button
+            type="button"
+            onClick={() =>
+              void savePreferences({ theme: preferences.theme === 'green' ? 'amber' : 'green' })
+            }
+            className="border border-(--dim) px-2 py-0.5 hover:border-(--fg) hover:text-(--fg)"
+          >
+            Theme: {preferences.theme}
+          </button>
+        </div>
       </header>
-      <Editor
-        initialText={
-          'The door slowly opened.\n\nNavigation: ^E/^X/^S/^D or arrows. Blocks: ^K then B/K. Undo: ^U.\n'
-        }
-      />
+
+      {screen === 'menu' ? (
+        <OpeningMenu
+          documents={documents}
+          preferences={preferences}
+          onNew={() => void startNew()}
+          onOpen={(document) => void openDocument(document)}
+          onImport={(name, content) => void importDocument(name, content)}
+          onDelete={(document) => void removeDocument(document)}
+          onPreferencesChange={changePreferences}
+        />
+      ) : null}
+
+      {screen === 'editor' && active ? (
+        <Editor
+          key={active.id}
+          document={active}
+          preferences={preferences}
+          dirty={dirty}
+          onPreferencesChange={changePreferences}
+          onSaved={handleSaved}
+          onSaveDone={handleSaveDone}
+          onQuit={quitActive}
+        />
+      ) : null}
     </main>
   );
 }

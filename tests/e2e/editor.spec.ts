@@ -1,13 +1,9 @@
 import { expect, test } from '@playwright/test';
-
-async function focusEditor(page: import('@playwright/test').Page) {
-  await page.locator('.cm-content').click();
-}
+import { openNewDocument } from './helpers';
 
 test.describe('editor', () => {
   test('types text and moves with the diamond keys', async ({ page }) => {
-    await page.goto('/');
-    await focusEditor(page);
+    await openNewDocument(page);
 
     await page.keyboard.type('abc');
     await expect(page.getByTestId('status-column')).toHaveText('C 4');
@@ -20,8 +16,7 @@ test.describe('editor', () => {
   });
 
   test('marks a block, deletes it, and restores it with undo', async ({ page }) => {
-    await page.goto('/');
-    await focusEditor(page);
+    await openNewDocument(page, 'line one\nline two\n');
     const before = await page.locator('.cm-content').innerText();
 
     // Alt+QR (doc start), Alt+KB, ^QC (doc end), Alt+KK, Alt+KY in Compatible mode
@@ -46,8 +41,7 @@ test.describe('editor', () => {
   test('shows the Compatible prefix menu after the delay and hides it on Escape', async ({
     page,
   }) => {
-    await page.goto('/');
-    await focusEditor(page);
+    await openNewDocument(page);
 
     await page.keyboard.press('Alt+k');
     const menu = page.getByTestId('prefix-menu');
@@ -59,8 +53,7 @@ test.describe('editor', () => {
   });
 
   test('toggles overwrite with Insert and reports save', async ({ page }) => {
-    await page.goto('/');
-    await focusEditor(page);
+    await openNewDocument(page);
 
     await expect(page.getByTestId('status-overwrite')).toHaveText('INS');
     await page.keyboard.press('Insert');

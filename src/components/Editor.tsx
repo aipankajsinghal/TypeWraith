@@ -12,31 +12,49 @@ import { setGhostEffect } from '../editor/decorations/ghost-text';
 import { docVersionField } from '../editor/state';
 import { downloadText } from '../export/download';
 import { exportMarkdown, exportPlaintext, exportSource } from '../export/markdown';
+import { clearDraft, saveDraft } from '../storage/autosave';
+import type { DocumentRecord } from '../storage/db';
+import { commitDocument } from '../storage/documents';
+import { storageErrorMessage } from '../storage/persist';
+import { createSnapshot } from '../storage/snapshots';
 import ExportBar, { type ExportKind } from './ExportBar';
 import PrefixMenu, { type PrefixMenuOption } from './PrefixMenu';
 import StatusBar from './StatusBar';
 
 export interface EditorProps {
-  initialText?: string;
-  fileName?: string;
+  document: DocumentRecord;
+  preferences: Preferences;
+  dirty: boolean;
+  onPreferencesChange: (partial: Partial<Preferences>) => void;
+  onSaved: (document: DocumentRecord) => void;
+  onSaveDone: () => void;
+  onQuit: () => void;
 }
 
-const INITIAL_PREFERENCES: Preferences = {
-  keyboardMode: 'compatible',
-  theme: 'green',
-  overwrite: false,
-};
+const DRAFT_DELAY_MS = 5_000;
+const SNAPSHOT_INTERVAL_MS = 120_000;
 
-export default function Editor({ initialText = '', fileName }: EditorProps) {
+export default function Editor({
+  document,
+  preferences,
+  dirty,
+  onPreferencesChange,
+  onSaved,
+  onSaveDone,
+  onQuit,
+}: EditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
-  const prefsRef = useRef<Preferences>(INITIAL_PREFERENCES);
-  const [prefs, setPrefs] = useState<Preferences>(INITIAL_PREFERENCES);
+  const prefsRef = useRef<Preferences>(preferences);
+  const dirtyRef = useRef(dirty);
+  const committedRevRef = useRef(document.committedRev);
+  const initialContentRef = useRef(document.content);
+  const [prefs, setPrefs] = useState<Preferences>(preferences);
   const [status, setStatus] = useState<EditorStatus>({
     line: 1,
     column: 1,
-    mode: 'compatible',
-    overwrite: false,
+    mode: preferences.keyboardMode,
+    overwrite: preferences.overwrite,
   });
   const [aiState, setAiState] = useState<GhostPhase>('idle');
   const [menu, setMenu] = useState<{ prefix: string; options: PrefixMenuOption[] } | null>(null);
@@ -47,11 +65,29 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
   }, [prefs]);
 
   useEffect(() => {
+    dirtyRef.current = dirty;
+  }, [dirty]);
+
+  useEffect(() => {
     if (!hostRef.current) return;
 
     const registry = registerDefaultHandlers(new CommandRegistry());
     const ghost = new GhostController();
     let abort: AbortController | null = null;
+    let draftTimer: ReturnType<typeof setTimeout> | null = null;
+    let snapshotTimer: ReturnType<typeof setInterval> | null = null;
+
+    const scheduleDraft = (): void => {
+      dirtyRef.current = true;
+      if (draftTimer) clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => {
+        const view = viewRef.current;
+        if (!view) return;
+        void saveDraft(document.id, view.state.doc.toString(), committedRevRef.current).catch(
+          (error: unknown) => setMessage(storageErrorMessage(error)),
+        );
+      }, DRAFT_DELAY_MS);
+    };
 
     const optionsFor = (combos: string[]): PrefixMenuOption[] => {
       const mode = prefsRef.current.keyboardMode;
@@ -177,10 +213,25 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
         });
     };
 
+    const saveDocument = async (after?: () => void): Promise<void> => {
+      const view = viewRef.current;
+      if (!view) return;
+      try {
+        const updated = await commitDocument(document.id, view.state.doc.toString());
+        committedRevRef.current = updated.committedRev;
+        dirtyRef.current = false;
+        onSaved(updated);
+        setMessage('Saved');
+        after?.();
+      } catch (error) {
+        setMessage(storageErrorMessage(error));
+      }
+    };
+
     const handle = createEditor({
       parent: hostRef.current,
       registry,
-      initialText,
+      initialText: initialContentRef.current,
       hooks: {
         get prefs() {
           return prefsRef.current;
@@ -190,6 +241,7 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
           const updated = { ...prefsRef.current, ...next };
           prefsRef.current = updated;
           setPrefs(updated);
+          onPreferencesChange(next);
           setStatus((current) => ({
             ...current,
             overwrite: updated.overwrite,
@@ -204,11 +256,19 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
           } else if (effect === 'ghost-reject') {
             rejectGhost();
           } else if (effect === 'save') {
-            setMessage('Saved');
+            void saveDocument();
           } else if (effect === 'save-and-exit') {
-            setMessage('Saved — return to menu');
+            void saveDocument(onSaveDone);
           } else if (effect === 'quit') {
-            setMessage('Quit without saving');
+            if (
+              !dirtyRef.current ||
+              window.confirm('Discard uncommitted changes since the last save?')
+            ) {
+              void clearDraft(document.id);
+              onQuit();
+            } else {
+              setMessage('Quit cancelled');
+            }
           } else if (effect === 'export') {
             setMessage('Export requested');
           }
@@ -216,6 +276,7 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
       },
       onStatus: setStatus,
       onDocChanged: (view) => {
+        scheduleDraft();
         if (ghost.invalidateIfStale(view.state.field(docVersionField))) {
           abort?.abort();
           abort = null;
@@ -229,12 +290,20 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
     });
 
     viewRef.current = handle.view;
+    snapshotTimer = setInterval(() => {
+      const view = viewRef.current;
+      if (!view || !dirtyRef.current) return;
+      void createSnapshot(document.id, view.state.doc.toString()).catch(() => undefined);
+    }, SNAPSHOT_INTERVAL_MS);
+
     return () => {
       abort?.abort();
+      if (draftTimer) clearTimeout(draftTimer);
+      if (snapshotTimer) clearInterval(snapshotTimer);
       viewRef.current = null;
       handle.destroy();
     };
-  }, [initialText]);
+  }, [document.id, onPreferencesChange, onQuit, onSaveDone, onSaved]);
 
   const handleExport = (kind: ExportKind): void => {
     const text = viewRef.current?.state.doc.toString() ?? '';
@@ -247,7 +316,7 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <ExportBar onExport={handleExport} />
-      <StatusBar status={status} fileName={fileName} aiState={aiState} message={message} />
+      <StatusBar status={status} fileName={document.title} aiState={aiState} message={message} />
       <div ref={hostRef} className="min-h-0 flex-1 overflow-hidden" data-testid="editor" />
       {menu ? <PrefixMenu prefix={menu.prefix} options={menu.options} /> : null}
     </div>
