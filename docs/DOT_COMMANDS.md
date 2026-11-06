@@ -39,6 +39,10 @@ A line with leading whitespace before `.` is ordinary text. An unrecognised dot 
 
 `.ghost` is an insert-type suggestion: it uses the preceding text as context and inserts after the directive line, including at the end of the document. It never looks for a following paragraph.
 
+## Autocomplete and help
+
+Start a line with `.` and the editor offers the command list. After `.ai `, it offers `tighten`, `proofread`, `summarize`, `translate`, and `tone`. `Alt+H` opens the keyboard and dot-command reference.
+
 ## Running a directive
 
 Put the cursor on the directive line or in its target paragraph, then:

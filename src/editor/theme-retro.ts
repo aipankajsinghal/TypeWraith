@@ -23,6 +23,16 @@ export const retroTheme = EditorView.theme(
     '.cm-dot-line': { color: 'var(--dim)' },
     '.cm-ghost-text': { color: 'var(--dim)', fontStyle: 'italic' },
     '.cm-ghost-original': { backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)' },
+    '.cm-tooltip-autocomplete': {
+      backgroundColor: 'var(--bg)',
+      border: '1px solid var(--dim)',
+      color: 'var(--fg)',
+    },
+    '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+      backgroundColor: 'var(--dim)',
+      color: 'var(--bg)',
+    },
+    '.cm-completionDetail': { color: 'var(--dim)', fontStyle: 'italic' },
     '.cm-gutters': { display: 'none' },
   },
   { dark: true },

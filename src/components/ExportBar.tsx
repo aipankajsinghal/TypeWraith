@@ -3,9 +3,10 @@ export type ExportKind = 'markdown' | 'plaintext' | 'source';
 export interface ExportBarProps {
   onExport: (kind: ExportKind) => void;
   onPreview: () => void;
+  onHelp: () => void;
 }
 
-export default function ExportBar({ onExport, onPreview }: ExportBarProps) {
+export default function ExportBar({ onExport, onPreview, onHelp }: ExportBarProps) {
   return (
     <div className="flex items-center gap-2 border-b border-(--dim) px-4 py-1 text-xs">
       <span className="mr-2 text-(--dim)">Export:</span>
@@ -16,6 +17,14 @@ export default function ExportBar({ onExport, onPreview }: ExportBarProps) {
         data-testid="preview-button"
       >
         Preview
+      </button>
+      <button
+        type="button"
+        onClick={onHelp}
+        className="border border-(--dim) px-2 py-0.5 text-(--dim) hover:border-(--fg) hover:text-(--fg)"
+        data-testid="help-button"
+      >
+        Help
       </button>
       <button
         type="button"

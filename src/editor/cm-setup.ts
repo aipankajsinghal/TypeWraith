@@ -5,6 +5,12 @@ import {
   insertNewline,
   insertTab,
 } from '@codemirror/commands';
+import {
+  acceptCompletion,
+  autocompletion,
+  closeCompletion,
+  completionStatus,
+} from '@codemirror/autocomplete';
 import { Compartment, EditorState } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { resolveBindings } from '../commands/keymap';
@@ -15,6 +21,7 @@ import { applyIntent, buildContext, type AdapterHooks } from './command-adapter'
 import { blockHighlight } from './decorations/block-highlight';
 import { dotLineDimming } from './decorations/dot-lines';
 import { ghostDecorations, ghostField } from './decorations/ghost-text';
+import { dotCompletionSource } from './dot-completion';
 import { overwriteInputHandler } from './overwrite';
 import { blockField, docVersionField, overwriteField } from './state';
 import { retroTheme } from './theme-retro';
@@ -69,6 +76,25 @@ export function createEditor(options: EditorOptions): EditorHandle {
 
   const keydown = EditorView.domEventHandlers({
     keydown(event, view) {
+      const completion = completionStatus(view.state);
+      if (completion === 'active') {
+        if (event.key === 'Enter' || event.key === 'Tab') {
+          event.preventDefault();
+          event.stopPropagation();
+          acceptCompletion(view);
+          return true;
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          closeCompletion(view);
+          return true;
+        }
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          return false;
+        }
+      }
+
       const result = machine.feed({
         key: event.key,
         ctrlKey: event.ctrlKey,
@@ -126,11 +152,23 @@ export function createEditor(options: EditorOptions): EditorHandle {
       ghostDecorations,
       EditorView.lineWrapping,
       themeCompartment.of(retroTheme),
+      autocompletion({
+        override: [dotCompletionSource],
+        activateOnTyping: true,
+        interactionDelay: 0,
+        icons: false,
+      }),
       keydown,
       keymap.of([
         ...historyKeymap,
-        { key: 'Enter', run: insertNewline },
-        { key: 'Tab', run: insertTab },
+        {
+          key: 'Enter',
+          run: (view) => (completionStatus(view.state) === 'active' ? false : insertNewline(view)),
+        },
+        {
+          key: 'Tab',
+          run: (view) => (completionStatus(view.state) === 'active' ? false : insertTab(view)),
+        },
         { key: 'Delete', run: deleteCharForward },
       ]),
       EditorView.updateListener.of((update) => {

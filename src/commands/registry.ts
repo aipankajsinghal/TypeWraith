@@ -59,6 +59,7 @@ export type CommandIntent =
         | 'ai-run'
         | 'ghost-accept'
         | 'ghost-reject'
+        | 'help'
         | 'undo'
         | 'redo';
       payload?: unknown;

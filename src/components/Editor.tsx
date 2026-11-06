@@ -19,6 +19,7 @@ import { storageErrorMessage } from '../storage/persist';
 import { createSnapshot } from '../storage/snapshots';
 import ExportBar, { type ExportKind } from './ExportBar';
 import GhostDiff from './GhostDiff';
+import HelpOverlay from './HelpOverlay';
 import PrefixMenu, { type PrefixMenuOption } from './PrefixMenu';
 import PreviewModal from './PreviewModal';
 import StatusBar from './StatusBar';
@@ -66,6 +67,7 @@ export default function Editor({
     type: 'replace' | 'insert';
   } | null>(null);
   const [previewText, setPreviewText] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [menu, setMenu] = useState<{ prefix: string; options: PrefixMenuOption[] } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -293,6 +295,8 @@ export default function Editor({
             }
           } else if (effect === 'export') {
             setMessage('Export requested');
+          } else if (effect === 'help') {
+            setHelpOpen(true);
           }
         },
       },
@@ -343,7 +347,11 @@ export default function Editor({
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <ExportBar onExport={handleExport} onPreview={handlePreview} />
+      <ExportBar
+        onExport={handleExport}
+        onPreview={handlePreview}
+        onHelp={() => setHelpOpen(true)}
+      />
       <StatusBar status={status} fileName={document.title} aiState={aiState} message={message} />
       <div ref={hostRef} className="min-h-0 flex-1 overflow-hidden" data-testid="editor" />
       {ghostCard && ['requested', 'streaming', 'ready'].includes(aiState) ? (
@@ -357,6 +365,9 @@ export default function Editor({
       {menu ? <PrefixMenu prefix={menu.prefix} options={menu.options} /> : null}
       {previewText !== null ? (
         <PreviewModal text={previewText} onClose={() => setPreviewText(null)} />
+      ) : null}
+      {helpOpen ? (
+        <HelpOverlay mode={prefs.keyboardMode} onClose={() => setHelpOpen(false)} />
       ) : null}
     </div>
   );

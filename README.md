@@ -34,6 +34,7 @@ Compatible mode is the default. Classic mode uses the historical bindings; full 
 | Run AI directive | `Alt+O A` | `^OA` |
 | Accept / reject ghost | `Alt+K G` / `Esc` | `^KG` / `Esc` |
 | Overwrite | Insert | Insert |
+| Help | `Alt+H` | `Alt+H` |
 
 Ctrl+V is never bound, so system paste always works.
 

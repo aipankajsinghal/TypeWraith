@@ -1,5 +1,6 @@
 export type KeyboardMode = 'classic' | 'compatible' | 'both';
-export type CommandGroup = 'cursor' | 'delete' | 'block' | 'file' | 'find' | 'format' | 'ai';
+export type CommandGroup =
+  'cursor' | 'delete' | 'block' | 'file' | 'find' | 'format' | 'ai' | 'help';
 
 export interface KeyEventLike {
   key: string;
@@ -259,6 +260,9 @@ export const KEYMAP: readonly KeyBinding[] = [
     'g',
   ]),
   defineBinding('aiReject', 'both', 'ai', 'Reject or cancel AI suggestion', ['escape']),
+
+  // Help
+  defineBinding('help', 'both', 'help', 'Show keyboard and dot-command help', ['alt+h']),
 ];
 
 export function resolveBindings(mode: Exclude<KeyboardMode, 'both'>): ResolvedBinding[] {
