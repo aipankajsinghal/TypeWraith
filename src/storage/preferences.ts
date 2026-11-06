@@ -7,6 +7,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   keyboardMode: 'compatible',
   theme: 'green',
   overwrite: false,
+  focusMode: false,
+  typewriterMode: false,
 };
 
 export async function getPreferences(): Promise<Preferences> {

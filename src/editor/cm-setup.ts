@@ -20,11 +20,13 @@ import { graphemeColumn } from '../utils/unicode';
 import { applyIntent, buildContext, type AdapterHooks } from './command-adapter';
 import { blockHighlight } from './decorations/block-highlight';
 import { dotLineDimming } from './decorations/dot-lines';
+import { focusDecorations } from './decorations/focus';
 import { ghostDecorations, ghostField } from './decorations/ghost-text';
 import { dotCompletionSource } from './dot-completion';
 import { overwriteInputHandler } from './overwrite';
-import { blockField, docVersionField, overwriteField } from './state';
+import { blockField, docVersionField, focusField, overwriteField, typewriterField } from './state';
 import { retroTheme } from './theme-retro';
+import { typewriterScroll } from './typewriter';
 import { smartTypography } from './typography-filter';
 
 export interface EditorStatus {
@@ -33,6 +35,8 @@ export interface EditorStatus {
   mode: 'classic' | 'compatible';
   overwrite: boolean;
   length: number;
+  focus: boolean;
+  typewriter: boolean;
 }
 
 export interface EditorOptions {
@@ -72,6 +76,8 @@ export function createEditor(options: EditorOptions): EditorHandle {
       mode: options.hooks.prefs.keyboardMode,
       overwrite: options.hooks.prefs.overwrite,
       length: view.state.doc.length,
+      focus: view.state.field(focusField),
+      typewriter: view.state.field(typewriterField),
     });
   };
 
@@ -146,12 +152,16 @@ export function createEditor(options: EditorOptions): EditorHandle {
       blockField,
       docVersionField,
       overwriteField,
+      focusField,
+      typewriterField,
       overwriteInputHandler,
       smartTypography,
       blockHighlight,
       dotLineDimming,
+      focusDecorations,
       ghostField,
       ghostDecorations,
+      typewriterScroll,
       EditorView.lineWrapping,
       themeCompartment.of(retroTheme),
       autocompletion({

@@ -21,6 +21,7 @@ export const retroTheme = EditorView.theme(
     '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--fg) 6%, transparent)' },
     '.cm-block': { backgroundColor: 'var(--dim)', color: 'var(--bg)' },
     '.cm-dot-line': { color: 'var(--dim)' },
+    '.cm-focus-dim': { opacity: '0.22', transition: 'opacity 120ms ease' },
     '.cm-ghost-text': { color: 'var(--dim)', fontStyle: 'italic' },
     '.cm-ghost-original': { backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)' },
     '.cm-tooltip-autocomplete': {

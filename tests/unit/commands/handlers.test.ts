@@ -12,7 +12,13 @@ function context(partial: Partial<CommandContext> = {}): CommandContext {
     doc: { text: '', version: 0 },
     selection: { from: 0, to: 0 },
     block: null,
-    prefs: { keyboardMode: 'compatible', theme: 'green', overwrite: false },
+    prefs: {
+      keyboardMode: 'compatible',
+      theme: 'green',
+      overwrite: false,
+      focusMode: false,
+      typewriterMode: false,
+    },
     pageSize: 30,
     ...partial,
   };

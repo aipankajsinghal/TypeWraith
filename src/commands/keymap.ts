@@ -250,6 +250,22 @@ export const KEYMAP: readonly KeyBinding[] = [
     'p1',
   ),
   defineBinding('overwriteToggle', 'both', 'format', 'Toggle insert/overwrite', ['insert']),
+  defineBinding('focusToggle', 'classic', 'format', 'Toggle focus mode', ['ctrl+o', 'z']),
+  defineBinding('focusToggle', 'compatible', 'format', 'Toggle focus mode (compatible)', [
+    'alt+o',
+    'z',
+  ]),
+  defineBinding('typewriterToggle', 'classic', 'format', 'Toggle typewriter scrolling', [
+    'ctrl+o',
+    't',
+  ]),
+  defineBinding(
+    'typewriterToggle',
+    'compatible',
+    'format',
+    'Toggle typewriter scrolling (compatible)',
+    ['alt+o', 't'],
+  ),
 
   // AI
   defineBinding('aiRun', 'classic', 'ai', 'Run AI directive', ['ctrl+o', 'a']),

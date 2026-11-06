@@ -21,6 +21,8 @@ export interface Preferences {
   keyboardMode: KeyboardModeName;
   theme: ThemeName;
   overwrite: boolean;
+  focusMode: boolean;
+  typewriterMode: boolean;
 }
 
 export interface CommandContext {

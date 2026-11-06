@@ -10,7 +10,13 @@ const context: CommandContext = {
   doc: { text: 'hello', version: 1 },
   selection: { from: 0, to: 0 },
   block: null,
-  prefs: { keyboardMode: 'compatible', theme: 'green', overwrite: false },
+  prefs: {
+    keyboardMode: 'compatible',
+    theme: 'green',
+    overwrite: false,
+    focusMode: false,
+    typewriterMode: false,
+  },
   pageSize: 30,
 };
 

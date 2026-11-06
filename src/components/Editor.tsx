@@ -1,6 +1,6 @@
 import { EditorSelection } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { streamAi } from '../ai/client';
 import { GhostController, type GhostPhase, type GhostRequest } from '../ai/ghost-text';
 import type { AiRunPayload } from '../commands/handlers/ai';
@@ -9,7 +9,12 @@ import { formatCombo, resolveBindings } from '../commands/keymap';
 import { CommandRegistry, type Preferences } from '../commands/registry';
 import { createEditor, type EditorStatus } from '../editor/cm-setup';
 import { setGhostEffect } from '../editor/decorations/ghost-text';
-import { docVersionField, setOverwriteEffect } from '../editor/state';
+import {
+  docVersionField,
+  setFocusEffect,
+  setOverwriteEffect,
+  setTypewriterEffect,
+} from '../editor/state';
 import { downloadText } from '../export/download';
 import { exportMarkdown, exportPlaintext, exportSource } from '../export/markdown';
 import { clearDraft, saveDraft } from '../storage/autosave';
@@ -60,6 +65,8 @@ export default function Editor({
     mode: preferences.keyboardMode,
     overwrite: preferences.overwrite,
     length: document.content.length,
+    focus: preferences.focusMode,
+    typewriter: preferences.typewriterMode,
   });
   const [aiState, setAiState] = useState<GhostPhase>('idle');
   const [ghostCard, setGhostCard] = useState<{
@@ -80,6 +87,30 @@ export default function Editor({
   useEffect(() => {
     dirtyRef.current = dirty;
   }, [dirty]);
+
+  const applyPreferences = useCallback(
+    (partial: Partial<Preferences>) => {
+      const updated = { ...prefsRef.current, ...partial };
+      prefsRef.current = updated;
+      setPrefs(updated);
+      onPreferencesChange(partial);
+      setStatus((current) => ({
+        ...current,
+        overwrite: updated.overwrite,
+        mode: updated.keyboardMode,
+        focus: updated.focusMode,
+        typewriter: updated.typewriterMode,
+      }));
+      viewRef.current?.dispatch({
+        effects: [
+          setOverwriteEffect.of(updated.overwrite),
+          setFocusEffect.of(updated.focusMode),
+          setTypewriterEffect.of(updated.typewriterMode),
+        ],
+      });
+    },
+    [onPreferencesChange],
+  );
 
   useEffect(() => {
     if (!hostRef.current) return;
@@ -262,18 +293,7 @@ export default function Editor({
           return prefsRef.current;
         },
         pageSize: 30,
-        onPreferences: (next) => {
-          const updated = { ...prefsRef.current, ...next };
-          prefsRef.current = updated;
-          setPrefs(updated);
-          onPreferencesChange(next);
-          setStatus((current) => ({
-            ...current,
-            overwrite: updated.overwrite,
-            mode: updated.keyboardMode,
-          }));
-          viewRef.current?.dispatch({ effects: setOverwriteEffect.of(updated.overwrite) });
-        },
+        onPreferences: applyPreferences,
         onEffect: (effect, payload) => {
           if (effect === 'ai-run') {
             startAi(payload as AiRunPayload);
@@ -319,7 +339,13 @@ export default function Editor({
     });
 
     viewRef.current = handle.view;
-    handle.view.dispatch({ effects: setOverwriteEffect.of(prefsRef.current.overwrite) });
+    handle.view.dispatch({
+      effects: [
+        setOverwriteEffect.of(prefsRef.current.overwrite),
+        setFocusEffect.of(prefsRef.current.focusMode),
+        setTypewriterEffect.of(prefsRef.current.typewriterMode),
+      ],
+    });
     snapshotTimer = setInterval(() => {
       const view = viewRef.current;
       if (!view || !dirtyRef.current) return;
@@ -333,7 +359,7 @@ export default function Editor({
       viewRef.current = null;
       handle.destroy();
     };
-  }, [document.id, onPreferencesChange, onQuit, onSaveDone, onSaved]);
+  }, [applyPreferences, document.id, onQuit, onSaveDone, onSaved]);
 
   const handleExport = (kind: ExportKind): void => {
     const text = viewRef.current?.state.doc.toString() ?? '';
@@ -358,6 +384,10 @@ export default function Editor({
         onPreview={handlePreview}
         onPrint={handlePrint}
         onHelp={() => setHelpOpen(true)}
+        focus={prefs.focusMode}
+        typewriter={prefs.typewriterMode}
+        onToggleFocus={() => applyPreferences({ focusMode: !prefs.focusMode })}
+        onToggleTypewriter={() => applyPreferences({ typewriterMode: !prefs.typewriterMode })}
       />
       <StatusBar status={status} fileName={document.title} aiState={aiState} message={message} />
       <div ref={hostRef} className="min-h-0 flex-1 overflow-hidden" data-testid="editor" />

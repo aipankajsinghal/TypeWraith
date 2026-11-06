@@ -5,9 +5,22 @@ export interface ExportBarProps {
   onPreview: () => void;
   onPrint: () => void;
   onHelp: () => void;
+  focus: boolean;
+  typewriter: boolean;
+  onToggleFocus: () => void;
+  onToggleTypewriter: () => void;
 }
 
-export default function ExportBar({ onExport, onPreview, onPrint, onHelp }: ExportBarProps) {
+export default function ExportBar({
+  onExport,
+  onPreview,
+  onPrint,
+  onHelp,
+  focus,
+  typewriter,
+  onToggleFocus,
+  onToggleTypewriter,
+}: ExportBarProps) {
   return (
     <div className="flex items-center gap-2 border-b border-(--dim) px-4 py-1 text-xs">
       <span className="mr-2 text-(--dim)">Export:</span>
@@ -26,6 +39,26 @@ export default function ExportBar({ onExport, onPreview, onPrint, onHelp }: Expo
         data-testid="print-button"
       >
         Print
+      </button>
+      <button
+        type="button"
+        onClick={onToggleFocus}
+        data-testid="focus-toggle"
+        className={`border px-2 py-0.5 ${
+          focus ? 'border-(--fg) text-(--fg)' : 'border-(--dim) text-(--dim)'
+        }`}
+      >
+        Focus
+      </button>
+      <button
+        type="button"
+        onClick={onToggleTypewriter}
+        data-testid="typewriter-toggle"
+        className={`border px-2 py-0.5 ${
+          typewriter ? 'border-(--fg) text-(--fg)' : 'border-(--dim) text-(--dim)'
+        }`}
+      >
+        Type
       </button>
       <button
         type="button"

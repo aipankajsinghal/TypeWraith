@@ -37,6 +37,8 @@ Compatible mode is the default. Classic mode uses the historical bindings; full 
 | Accept / reject ghost | `Alt+K G` / `Esc` | `^KG` / `Esc` |
 | Overwrite | Insert | Insert |
 | Help | `Alt+H` | `Alt+H` |
+| Focus mode | `Alt+O Z` | `^OZ` |
+| Typewriter scrolling | `Alt+O T` | `^OT` |
 
 Ctrl+V is never bound, so system paste always works.
 

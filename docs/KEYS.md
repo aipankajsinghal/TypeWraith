@@ -74,6 +74,8 @@ intact; overwrite toggles with the Insert key only.
 | ^B | Reflow paragraph | P1 |
 | Alt+J → H | Adjust prefix menu delay (compatible) | P1 |
 | Ins | Toggle insert/overwrite | P0 |
+| Alt+O → Z | Toggle focus mode (compatible) | P0 |
+| Alt+O → T | Toggle typewriter scrolling (compatible) | P0 |
 
 ### ai
 
@@ -151,6 +153,8 @@ intact; overwrite toggles with the Insert key only.
 | ^B | Reflow paragraph | P1 |
 | ^J → H | Adjust prefix menu delay | P1 |
 | Ins | Toggle insert/overwrite | P0 |
+| ^O → Z | Toggle focus mode | P0 |
+| ^O → T | Toggle typewriter scrolling | P0 |
 
 ### ai
 

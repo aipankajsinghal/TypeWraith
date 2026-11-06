@@ -24,6 +24,8 @@ export default function StatusBar({
       <span data-testid="status-overwrite">{status.overwrite ? 'OVR' : 'INS'}</span>
       <span data-testid="status-mode">{status.mode.toUpperCase()}</span>
       <span data-testid="status-ai">AI {aiState}</span>
+      {status.focus ? <span data-testid="status-focus">FOCUS</span> : null}
+      {status.typewriter ? <span data-testid="status-typewriter">TYPE</span> : null}
       <span data-testid="doc-length" className="hidden">
         {status.length}
       </span>
