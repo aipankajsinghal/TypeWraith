@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep pure modules pure",
+      "description": "Fails when src/commands, src/ai, or src/mailmerge import React, React DOM, or CodeMirror.",
+      "trigger": "PostFileSave",
+      "matcher": "src[\\\\/](commands|ai|mailmerge)[\\\\/].*\\.(ts|tsx)$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/check-pure-modules.mjs"
+      },
+      "timeout": 60
+    }
+  ]
+}

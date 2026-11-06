@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Lint and format changed TypeScript",
+      "description": "Runs the project autofix script after the agent saves a TS/TSX file. Enabled after M0 added the scripts.",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "\\.(ts|tsx)$",
+      "action": {
+        "type": "command",
+        "command": "npm run lint:fix"
+      },
+      "timeout": 120
+    }
+  ]
+}

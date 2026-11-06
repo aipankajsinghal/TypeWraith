@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Inject repo status at session start",
+      "description": "Adds the current branch and working-tree status to the agent's context.",
+      "trigger": "SessionStart",
+      "action": {
+        "type": "command",
+        "command": "git status --short --branch"
+      },
+      "timeout": 15
+    }
+  ]
+}

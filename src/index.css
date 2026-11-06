@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+
+:root {
+  --bg: #000000;
+  --fg: #33ff66;
+  --dim: #1a8f3a;
+  --accent: #b6ffc8;
+}
+
+:root[data-theme='amber'] {
+  --bg: #000000;
+  --fg: #ffb000;
+  --dim: #8a5f00;
+  --accent: #ffd866;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+}

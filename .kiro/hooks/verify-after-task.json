@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify after spec task",
+      "description": "Runs typecheck, lint, and unit tests after a Kiro spec task completes. Enabled after M0 added the scripts.",
+      "enabled": true,
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "command",
+        "command": "npm run verify"
+      },
+      "timeout": 300
+    }
+  ]
+}
