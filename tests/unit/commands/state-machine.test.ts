@@ -86,7 +86,7 @@ describe('KeySequenceMachine', () => {
   it('drops an unknown follow-up key and clears the prefix', () => {
     const machine = createMachine();
     machine.feed({ key: 'k', ctrlKey: true });
-    expect(machine.feed({ key: 'z' })).toEqual({ kind: 'none' });
+    expect(machine.feed({ key: 'z' })).toEqual({ kind: 'cancelled' });
     expect(machine.isPending()).toBe(false);
   });
 

@@ -20,6 +20,7 @@ export interface BlockSnapshot {
 export interface Preferences {
   keyboardMode: KeyboardModeName;
   theme: ThemeName;
+  overwrite: boolean;
 }
 
 export interface CommandContext {
@@ -27,6 +28,7 @@ export interface CommandContext {
   selection: SelectionSnapshot;
   block: BlockSnapshot | null;
   prefs: Preferences;
+  pageSize: number;
 }
 
 export interface Change {
@@ -41,10 +43,15 @@ export type CommandIntent =
       changes: readonly Change[];
       selection?: SelectionSnapshot;
       userEvent?: string;
+      block?: BlockSnapshot | null;
     }
+  | { kind: 'selection'; selection: SelectionSnapshot }
+  | { kind: 'block'; block: BlockSnapshot | null }
+  | { kind: 'preferences'; prefs: Partial<Preferences> }
+  | { kind: 'compound'; intents: readonly CommandIntent[] }
   | {
       kind: 'effect';
-      effect: 'save' | 'save-and-exit' | 'quit' | 'export' | 'ai-run';
+      effect: 'save' | 'save-and-exit' | 'quit' | 'export' | 'ai-run' | 'undo' | 'redo';
       payload?: unknown;
     }
   | { kind: 'noop' };

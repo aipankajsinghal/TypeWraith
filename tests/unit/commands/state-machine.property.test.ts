@@ -52,7 +52,7 @@ describe('KeySequenceMachine properties (NFR-007-AC-6)', () => {
           machine.feed(event);
         }
         const result = machine.tick();
-        expect(['none', 'menu', 'command', 'pending', 'reset']).toContain(result.kind);
+        expect(['none', 'menu', 'command', 'pending', 'reset', 'cancelled']).toContain(result.kind);
         return true;
       }),
     );

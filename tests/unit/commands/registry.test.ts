@@ -10,7 +10,8 @@ const context: CommandContext = {
   doc: { text: 'hello', version: 1 },
   selection: { from: 0, to: 0 },
   block: null,
-  prefs: { keyboardMode: 'compatible', theme: 'green' },
+  prefs: { keyboardMode: 'compatible', theme: 'green', overwrite: false },
+  pageSize: 30,
 };
 
 describe('CommandRegistry', () => {

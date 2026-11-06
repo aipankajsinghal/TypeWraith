@@ -1,0 +1,142 @@
+import {
+  deleteCharForward,
+  history,
+  historyKeymap,
+  insertNewline,
+  insertTab,
+} from '@codemirror/commands';
+import { Compartment, EditorState } from '@codemirror/state';
+import { EditorView, keymap } from '@codemirror/view';
+import { resolveBindings } from '../commands/keymap';
+import type { CommandRegistry } from '../commands/registry';
+import { KeySequenceMachine } from '../commands/state-machine';
+import { applyIntent, buildContext, type AdapterHooks } from './command-adapter';
+import { blockHighlight } from './decorations/block-highlight';
+import { blockField, docVersionField } from './state';
+import { retroTheme } from './theme-retro';
+
+export interface EditorStatus {
+  line: number;
+  column: number;
+  mode: 'classic' | 'compatible';
+  overwrite: boolean;
+}
+
+export interface EditorOptions {
+  parent: HTMLElement;
+  registry: CommandRegistry;
+  hooks: AdapterHooks;
+  initialText?: string;
+  onPrefixMenu?: (prefix: string, combos: string[]) => void;
+  onPrefixHide?: () => void;
+  onStatus?: (status: EditorStatus) => void;
+}
+
+export interface EditorHandle {
+  view: EditorView;
+  destroy: () => void;
+}
+
+export function createEditor(options: EditorOptions): EditorHandle {
+  const machine = new KeySequenceMachine(resolveBindings(options.hooks.prefs.keyboardMode));
+  const themeCompartment = new Compartment();
+  let menuTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const clearMenuTimer = (): void => {
+    if (menuTimer !== undefined) {
+      clearTimeout(menuTimer);
+      menuTimer = undefined;
+    }
+  };
+
+  const emitStatus = (view: EditorView): void => {
+    const selection = view.state.selection.main;
+    const line = view.state.doc.lineAt(selection.head);
+    options.onStatus?.({
+      line: line.number,
+      column: selection.head - line.from + 1,
+      mode: options.hooks.prefs.keyboardMode,
+      overwrite: options.hooks.prefs.overwrite,
+    });
+  };
+
+  const keydown = EditorView.domEventHandlers({
+    keydown(event, view) {
+      const result = machine.feed({
+        key: event.key,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey,
+      });
+
+      if (result.kind === 'none') {
+        return false;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (result.kind === 'command') {
+        clearMenuTimer();
+        options.onPrefixHide?.();
+        const context = buildContext(view, options.hooks);
+        void options.registry
+          .run(result.id, context)
+          .then((intent) => applyIntent(view, intent, options.hooks));
+        return true;
+      }
+
+      if (result.kind === 'pending') {
+        clearMenuTimer();
+        options.onPrefixHide?.();
+        const delay = Math.max(20, result.expiresAt - Date.now() + 20);
+        menuTimer = setTimeout(() => {
+          const ticked = machine.tick();
+          if (ticked.kind === 'menu') {
+            options.onPrefixMenu?.(ticked.prefix, machine.pendingCombos());
+          }
+        }, delay);
+        return true;
+      }
+
+      clearMenuTimer();
+      options.onPrefixHide?.();
+      return true;
+    },
+  });
+
+  const state = EditorState.create({
+    doc: options.initialText ?? '',
+    extensions: [
+      history(),
+      blockField,
+      docVersionField,
+      blockHighlight,
+      EditorView.lineWrapping,
+      themeCompartment.of(retroTheme),
+      keydown,
+      keymap.of([
+        ...historyKeymap,
+        { key: 'Enter', run: insertNewline },
+        { key: 'Tab', run: insertTab },
+        { key: 'Delete', run: deleteCharForward },
+      ]),
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged || update.selectionSet || update.transactions.length > 0) {
+          emitStatus(update.view);
+        }
+      }),
+    ],
+  });
+
+  const view = new EditorView({ state, parent: options.parent });
+  emitStatus(view);
+
+  return {
+    view,
+    destroy: () => {
+      clearMenuTimer();
+      view.destroy();
+    },
+  };
+}

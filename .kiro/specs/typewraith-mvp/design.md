@@ -280,39 +280,54 @@ export interface KeyBinding {
 Pure class, no DOM:
 
 ```ts
-type MachineEvent = { key: string; ctrl: boolean; alt: boolean; shift: boolean };
 type MachineResult =
   | { kind: 'command'; id: string }
-  | { kind: 'prefix'; prefix: 'K' | 'Q' | 'O' }
-  | { kind: 'pending' }
+  | { kind: 'pending'; prefix: string; expiresAt: number }
+  | { kind: 'menu'; prefix: string }
+  | { kind: 'reset' }
+  | { kind: 'cancelled' }
   | { kind: 'none' };
 
 class KeySequenceMachine {
-  constructor(bindings: ResolvedBinding[], now: () => number);
-  feed(event: MachineEvent): MachineResult;
+  constructor(bindings: ResolvedBinding[], clock?: () => number, delayMs?: number);
+  feed(event: KeyEventLike): MachineResult;
+  tick(): MachineResult; // returns 'menu' once when the delay has elapsed
   reset(): void;
-  onPrefixMenu(cb: (prefix, afterMs: number) => void): void; // 600ms
+  isPending(): boolean;
+  pendingCombos(): string[];
 }
 ```
 
-- Prefix keys `^K`, `^Q`, `^O` enter a pending state; the 600ms timer drives the prefix menu (FR-009-AC-3).
+- Prefix keys `^K`, `^Q`, `^O` (and Compatible `Alt` equivalents) enter a pending state; the 600ms timer drives the prefix menu (FR-009-AC-3).
 - Escape clears pending state and hides the menu.
-- Feed is driven by one CodeMirror `keymap` handler that calls `preventDefault()` when it recognizes a sequence.
+- Feed is driven by one CodeMirror `keydown` handler that calls `preventDefault()` only when it recognizes a sequence; unrecognized keys fall through to native editing.
 
 ### 4.3 Command Registry and Handlers (`src/commands/registry.ts`, `handlers/*`)
 
 `src/commands/` stays pure TypeScript. It may describe an intended edit but must not import or touch `EditorView`.
 
 ```ts
-interface CommandContext { doc: { text: string; version: number }; selection: { from: number; to: number }; block: BlockState | null; prefs: Preferences; }
+interface CommandContext {
+  doc: { text: string; version: number };
+  selection: { from: number; to: number };
+  block: BlockState | null;
+  prefs: Preferences;
+  pageSize: number;
+}
 type CommandIntent =
-  | { kind: 'transaction'; changes: Array<{ from: number; to: number; insert: string }>; selection?: { from: number; to: number }; userEvent?: string }
-  | { kind: 'effect'; effect: 'save' | 'save-and-exit' | 'quit' | 'export' | 'ai-run'; payload?: unknown }
+  | { kind: 'transaction'; changes: Array<{ from: number; to: number; insert: string }>; selection?: { from: number; to: number }; userEvent?: string; block?: BlockState | null }
+  | { kind: 'selection'; selection: { from: number; to: number } }
+  | { kind: 'block'; block: BlockState | null }
+  | { kind: 'preferences'; prefs: Partial<Preferences> }
+  | { kind: 'compound'; intents: readonly CommandIntent[] }
+  | { kind: 'effect'; effect: 'save' | 'save-and-exit' | 'quit' | 'export' | 'ai-run' | 'undo' | 'redo'; payload?: unknown }
   | { kind: 'noop' };
 interface Command { id: string; run(ctx: CommandContext): CommandIntent | Promise<CommandIntent>; }
 ```
 
-`src/editor/command-adapter.ts` is the only module that imports CodeMirror for command execution: it builds a `CommandContext` from the current `EditorState`, invokes the pure handler, and applies the returned `CommandIntent` as a transaction or an effect. This keeps `scripts/check-pure-modules.mjs` and the design consistent.
+`transaction.block` applies a block-state change in the same dispatch. `selection` is a cursor-only move. `preferences` is applied by the shell (persisted by storage); `compound` is resolved left to right. `undo`/`redo` are effects because they use CodeMirror's history rather than a plain transaction.
+
+`src/editor/command-adapter.ts` is the only module that imports CodeMirror for command execution: it builds a `CommandContext` from the current `EditorState`, invokes the pure handler, and applies the returned `CommandIntent` as a transaction, selection, block effect, preference callback, or history effect. This keeps `scripts/check-pure-modules.mjs` and the design consistent.
 
 Handlers are thin and stateless; the registry is injected. No handler owns global state.
 

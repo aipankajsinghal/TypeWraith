@@ -1,0 +1,26 @@
+import { EditorView } from '@codemirror/view';
+
+export const retroTheme = EditorView.theme(
+  {
+    '&': {
+      backgroundColor: 'var(--bg)',
+      color: 'var(--fg)',
+      height: '100%',
+      fontSize: '16px',
+    },
+    '.cm-scroller': { overflow: 'auto' },
+    '.cm-content': {
+      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+      caretColor: 'var(--fg)',
+      padding: '16px',
+    },
+    '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--fg)' },
+    '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': {
+      backgroundColor: 'var(--dim)',
+    },
+    '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--fg) 6%, transparent)' },
+    '.cm-block': { backgroundColor: 'var(--dim)', color: 'var(--bg)' },
+    '.cm-gutters': { display: 'none' },
+  },
+  { dark: true },
+);

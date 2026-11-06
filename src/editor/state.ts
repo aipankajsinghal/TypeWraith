@@ -1,0 +1,22 @@
+import { StateEffect, StateField } from '@codemirror/state';
+import type { BlockSnapshot } from '../commands/registry';
+
+export const setBlockEffect = StateEffect.define<BlockSnapshot | null>();
+
+export const blockField = StateField.define<BlockSnapshot | null>({
+  create: () => null,
+  update(value, transaction) {
+    let next = value;
+    for (const effect of transaction.effects) {
+      if (effect.is(setBlockEffect)) next = effect.value;
+    }
+    return next;
+  },
+});
+
+export const docVersionField = StateField.define<number>({
+  create: () => 0,
+  update(value, transaction) {
+    return transaction.docChanged ? value + 1 : value;
+  },
+});

@@ -13,6 +13,7 @@ export type MachineResult =
   | { kind: 'pending'; prefix: string; expiresAt: number }
   | { kind: 'menu'; prefix: string }
   | { kind: 'reset' }
+  | { kind: 'cancelled' }
   | { kind: 'none' };
 
 interface PendingState {
@@ -67,7 +68,7 @@ export class KeySequenceMachine {
       }
 
       this.pendingState = null;
-      return { kind: 'none' };
+      return { kind: 'cancelled' };
     }
 
     const exact = findBinding(this.bindings, [combo]);
