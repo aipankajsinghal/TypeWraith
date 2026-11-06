@@ -37,18 +37,19 @@ describe('unicode helpers (FR-009-AC-6)', () => {
     expect(graphemeColumn(hindi, hindi.length)).toBeGreaterThan(1);
   });
 
-  it('never counts more graphemes than code points, and columns are monotonic', () => {
+  it('counts columns at grapheme boundaries without exceeding code points', () => {
     fc.assert(
-      fc.property(fc.string({ unit: 'binary' }), (text) => {
+      fc.property(fc.string({ unit: 'grapheme' }), (text) => {
         if (graphemeLength(text) > Array.from(text).length) return false;
 
-        let previous = 0;
-        for (let offset = 0; offset <= text.length; offset += 1) {
-          const column = graphemeColumn(text, offset);
-          if (column < previous) return false;
-          previous = column;
+        let offset = 0;
+        let expected = 1;
+        for (const part of graphemes(text)) {
+          if (graphemeColumn(text, offset) !== expected) return false;
+          offset += part.length;
+          expected += 1;
         }
-        return true;
+        return graphemeColumn(text, offset) === expected;
       }),
     );
   });

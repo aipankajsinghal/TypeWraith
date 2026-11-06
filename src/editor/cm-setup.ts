@@ -25,6 +25,7 @@ import { dotCompletionSource } from './dot-completion';
 import { overwriteInputHandler } from './overwrite';
 import { blockField, docVersionField, overwriteField } from './state';
 import { retroTheme } from './theme-retro';
+import { smartTypography } from './typography-filter';
 
 export interface EditorStatus {
   line: number;
@@ -146,6 +147,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
       docVersionField,
       overwriteField,
       overwriteInputHandler,
+      smartTypography,
       blockHighlight,
       dotLineDimming,
       ghostField,
