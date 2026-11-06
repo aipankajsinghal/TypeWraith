@@ -432,6 +432,7 @@ Not part of the MVP gate. Keep the module boundary only; implement once the core
 
 - `markdown.ts`: parse dots; drop recognized directive/formatting lines; `.pa` → `---`; keep unknown dot lines verbatim.
 - `plaintext.ts`: drop recognized lines; `.pa` → `\f`.
+- `source.ts`: identity export for backup and re-import; every dot line survives.
 - `print.ts` (P1): build a print document with page CSS; `.he`/`.fo`/`.lm`/`.rm`/`.cp` applied on a best-effort basis.
 
 ### 4.10 UI (`src/components/`, `src/theme/`)

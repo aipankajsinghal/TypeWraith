@@ -52,6 +52,8 @@ TypeWraith/
 │   ├── components/               # React components
 │   │   ├── Editor.tsx
 │   │   ├── StatusBar.tsx
+│   │   ├── PrefixMenu.tsx
+│   │   ├── ExportBar.tsx
 │   │   ├── BootScreen.tsx
 │   │   ├── OpeningMenu.tsx
 │   │   └── MailMerge/                # Phase 2 (deferred)
@@ -61,10 +63,12 @@ TypeWraith/
 │   ├── editor/                   # Editor Core (CodeMirror 6)
 │   │   ├── cm-setup.ts           # CodeMirror configuration
 │   │   ├── command-adapter.ts    # Applies pure CommandIntents; only command CM importer
+│   │   ├── state.ts              # Block and document-version state fields
 │   │   ├── theme-retro.ts        # Retro terminal theme
 │   │   ├── extensions.ts         # Custom CodeMirror extensions
 │   │   └── decorations/
 │   │       ├── ghost-text.ts     # Renders ghost decorations from AI state
+│   │       ├── dot-lines.ts      # Dims recognized dot lines
 │   │       └── block-highlight.ts
 │   ├── commands/                 # Command Engine
 │   │   ├── keymap.ts             # Keyboard bindings (single source of truth)
@@ -100,7 +104,9 @@ TypeWraith/
 │   ├── export/                   # Export functionality
 │   │   ├── markdown.ts
 │   │   ├── plaintext.ts
-│   │   └── print.ts              # Print to PDF
+│   │   ├── source.ts             # Source-preserving export
+│   │   ├── download.ts           # Browser download helper
+│   │   └── print.ts              # Print to PDF (P1)
 │   ├── theme/                    # Theme management
 │   │   ├── index.ts
 │   │   ├── green-phosphor.ts

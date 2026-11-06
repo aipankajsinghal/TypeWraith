@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import type { EditorView } from '@codemirror/view';
 import { registerDefaultHandlers } from '../commands/handlers';
 import { formatCombo, resolveBindings } from '../commands/keymap';
 import { CommandRegistry, type Preferences } from '../commands/registry';
 import { createEditor, type EditorStatus } from '../editor/cm-setup';
+import { downloadText } from '../export/download';
+import { exportMarkdown, exportPlaintext, exportSource } from '../export/markdown';
+import ExportBar, { type ExportKind } from './ExportBar';
 import PrefixMenu, { type PrefixMenuOption } from './PrefixMenu';
 import StatusBar from './StatusBar';
 
@@ -19,6 +23,7 @@ const INITIAL_PREFERENCES: Preferences = {
 
 export default function Editor({ initialText = '', fileName }: EditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<EditorView | null>(null);
   const prefsRef = useRef<Preferences>(INITIAL_PREFERENCES);
   const [prefs, setPrefs] = useState<Preferences>(INITIAL_PREFERENCES);
   const [status, setStatus] = useState<EditorStatus>({
@@ -85,11 +90,24 @@ export default function Editor({ initialText = '', fileName }: EditorProps) {
       onPrefixHide: () => setMenu(null),
     });
 
-    return () => handle.destroy();
+    viewRef.current = handle.view;
+    return () => {
+      viewRef.current = null;
+      handle.destroy();
+    };
   }, [initialText]);
+
+  const handleExport = (kind: ExportKind): void => {
+    const text = viewRef.current?.state.doc.toString() ?? '';
+    if (kind === 'markdown') downloadText('typewraith.md', exportMarkdown(text), 'text/markdown');
+    if (kind === 'plaintext') downloadText('typewraith.txt', exportPlaintext(text));
+    if (kind === 'source') downloadText('typewraith-source.txt', exportSource(text));
+    setMessage(`Exported ${kind}`);
+  };
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      <ExportBar onExport={handleExport} />
       <StatusBar status={status} fileName={fileName} message={message} />
       <div ref={hostRef} className="min-h-0 flex-1 overflow-hidden" data-testid="editor" />
       {menu ? <PrefixMenu prefix={menu.prefix} options={menu.options} /> : null}

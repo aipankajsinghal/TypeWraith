@@ -20,6 +20,7 @@ export const retroTheme = EditorView.theme(
     },
     '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--fg) 6%, transparent)' },
     '.cm-block': { backgroundColor: 'var(--dim)', color: 'var(--bg)' },
+    '.cm-dot-line': { color: 'var(--dim)' },
     '.cm-gutters': { display: 'none' },
   },
   { dark: true },

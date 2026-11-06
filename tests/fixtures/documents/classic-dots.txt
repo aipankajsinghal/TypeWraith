@@ -1,0 +1,6 @@
+.pa
+.he Header text
+.fo Footer text
+.lm 5
+.rm 70
+.cp 2

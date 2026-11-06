@@ -93,3 +93,11 @@ export function lineStart(text: string, pos: number): number {
 export function lineEnd(text: string, pos: number): number {
   return lineAt(text, pos).to;
 }
+
+export function lineStartAt(text: string, number: number): number {
+  return lineStartByNumber(text, number);
+}
+
+export function lineEndAt(text: string, number: number): number {
+  return lineAt(text, lineStartByNumber(text, number)).to;
+}

@@ -12,6 +12,7 @@ import type { CommandRegistry } from '../commands/registry';
 import { KeySequenceMachine } from '../commands/state-machine';
 import { applyIntent, buildContext, type AdapterHooks } from './command-adapter';
 import { blockHighlight } from './decorations/block-highlight';
+import { dotLineDimming } from './decorations/dot-lines';
 import { blockField, docVersionField } from './state';
 import { retroTheme } from './theme-retro';
 
@@ -112,6 +113,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
       blockField,
       docVersionField,
       blockHighlight,
+      dotLineDimming,
       EditorView.lineWrapping,
       themeCompartment.of(retroTheme),
       keydown,
