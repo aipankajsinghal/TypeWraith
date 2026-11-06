@@ -2,7 +2,7 @@
 
 **Priority**: P0  
 **Depends on**: M0–M4, M6  
-**Status**: in progress (code, tests, docs, and deployment done; rehearsal, screenshots, video, and posts pending)  
+**Status**: in progress (code, tests, docs, deployment, screenshots, and GIF done; rehearsal, video, repo, and posts pending)  
 **Requirements**: NFR-001, NFR-004, NFR-007, CON-002, CON-004
 
 ## Goal
@@ -30,7 +30,7 @@ The P0 demo is reliable: tests cover the critical paths, performance is acceptab
 - [x] `T-M7-08` — Verify the production build loads under 3s locally (`NFR-001-AC-3`)
 - [x] `T-M7-09` — Write `docs/KIRO_USAGE.md`: specs, steering, hooks, skills, custom agent, PBT, and MCP usage (`CON-002-AC-2`)
 - [x] `T-M7-10` — Write `docs/README.md`, `docs/DOT_COMMANDS.md`, and `docs/DEVLOG.md`
-- [ ] `T-M7-21` — Finalize the root `README.md`: pitch, live app link, screenshot/GIF, keyboard controls, dot-command guide, architecture summary, run/deploy steps, how Kiro was used with a link to `docs/KIRO_USAGE.md`, known limitations, license, historical WordStar note (`CON-002-AC-6`)
+- [x] `T-M7-21` — Finalize the root `README.md`: pitch, live app link, screenshot/GIF, keyboard controls, dot-command guide, architecture summary, run/deploy steps, how Kiro was used with a link to `docs/KIRO_USAGE.md`, known limitations, license, historical WordStar note (`CON-002-AC-6`)
 - [ ] `T-M7-22` — Verify the README live-app link, repo URL, and license match the submitted Devpost URLs (`CON-002-AC-6`)
 - [x] `T-M7-11` — Confirm `.kiro/` is committed and `untitled-project/` is removed or ignored (`CON-002-AC-1`)
 - [ ] `T-M7-12` — Rehearse the 3-minute demo twice, including an offline segment (`CON-004-AC-1`)

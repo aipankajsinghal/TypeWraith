@@ -8,6 +8,10 @@ TypeWraith is a keyboard-only writing tool where dot commands drive an LLM. Line
 
 Built for **Kiroween 2026**.
 
+![TypeWraith editor with the directive outline and a ghost diff](docs/screenshots/hero.png)
+
+[Demo GIF](docs/screenshots/demo.gif) · [Print preview](docs/screenshots/print.png) · [Help](docs/screenshots/help.png) · [Source/rendered preview](docs/screenshots/preview.png)
+
 ## Features
 
 - WordStar-style diamond navigation, word motion, block operations, and one-step undo.
@@ -95,12 +99,12 @@ Spec-first: requirements, design, and per-milestone subtasks; steering files; fo
 
 ## Known limitations
 
-- The first real deploy and the real Workers AI model verification are pending a Cloudflare account.
+- The app is deployed on Cloudflare; spending caps and hardened provider error mapping are still pending.
 - Multi-tab editing is not coordinated; last write wins.
 - IndexedDB may be evicted; export is the durable backup.
 - The Worker is unauthenticated and rate limiting is best-effort.
 - Classic fullscreen capture requires the Keyboard Lock API (Chromium only).
-- Snapshot browser, ruler, find/replace, print, and MailMerge are P1/Phase 2.
+- Snapshot browser, ruler, find/replace, DOCX/EPUB import, and MailMerge are P1/Phase 2.
 
 ## Documentation
 
@@ -110,6 +114,8 @@ Spec-first: requirements, design, and per-milestone subtasks; steering files; fo
 - [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) — Kiro write-up
 - [`docs/DEVLOG.md`](docs/DEVLOG.md) — development log
 - [`docs/DEMO.md`](docs/DEMO.md) — 3-minute demo script
+- [`docs/BLOG.md`](docs/BLOG.md) — blog draft
+- [`docs/SOCIAL.md`](docs/SOCIAL.md) — social copy
 - [`.kiro/specs/typewraith-mvp/`](.kiro/specs/typewraith-mvp/) — requirements, design, tasks
 
 ## License

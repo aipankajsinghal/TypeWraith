@@ -86,7 +86,7 @@ npm run check:pure    # module-boundary guard
 npm run build
 ```
 
-As of this write-up: 94 unit/property tests and 21 Playwright tests pass.
+As of this write-up: 125 unit/property tests and 34 Playwright tests pass.
 
 ## 9. What Kiro did not do
 

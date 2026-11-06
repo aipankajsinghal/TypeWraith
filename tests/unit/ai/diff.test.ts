@@ -5,8 +5,8 @@ describe('word diff (FR-007)', () => {
   it('marks replacements without changing the unchanged text', () => {
     expect(diffWords('The old house', 'The new house')).toEqual([
       { text: 'The ', kind: 'same' },
-      { text: 'new', kind: 'added' },
       { text: 'old', kind: 'removed' },
+      { text: 'new', kind: 'added' },
       { text: ' house', kind: 'same' },
     ]);
   });

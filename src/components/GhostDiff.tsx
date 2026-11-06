@@ -1,11 +1,37 @@
 import { useMemo } from 'react';
-import { diffWords } from '../ai/diff';
+import { diffWords, type DiffPart } from '../ai/diff';
 
 export interface GhostDiffProps {
   original: string;
   suggestion: string;
   type: 'replace' | 'insert';
   streaming: boolean;
+}
+
+function spans(parts: DiffPart[], skip: 'added' | 'removed'): React.ReactNode {
+  return parts
+    .filter((part) => part.kind !== skip)
+    .map((part, index) => {
+      if (part.kind === 'removed') {
+        return (
+          <span key={index} data-diff="removed" className="text-red-400/80 line-through">
+            {part.text}
+          </span>
+        );
+      }
+      if (part.kind === 'added') {
+        return (
+          <span key={index} data-diff="added" className="bg-(--dim)/30 text-(--accent)">
+            {part.text}
+          </span>
+        );
+      }
+      return (
+        <span key={index} className="text-(--dim)">
+          {part.text}
+        </span>
+      );
+    });
 }
 
 export default function GhostDiff({ original, suggestion, type, streaming }: GhostDiffProps) {
@@ -32,28 +58,17 @@ export default function GhostDiff({ original, suggestion, type, streaming }: Gho
           {streaming ? 'streaming…' : 'ready — Alt+K G accept · Esc reject'}
         </span>
       </div>
-      <div className="max-h-24 overflow-auto whitespace-pre-wrap break-words leading-relaxed">
-        {parts.map((part, index) => {
-          if (part.kind === 'removed') {
-            return (
-              <span key={index} data-diff="removed" className="text-red-400/80 line-through">
-                {part.text}
-              </span>
-            );
-          }
-          if (part.kind === 'added') {
-            return (
-              <span key={index} data-diff="added" className="bg-(--dim)/30 text-(--accent)">
-                {part.text}
-              </span>
-            );
-          }
-          return (
-            <span key={index} className="text-(--dim)">
-              {part.text}
-            </span>
-          );
-        })}
+      <div className="max-h-32 overflow-auto space-y-1 whitespace-pre-wrap break-words leading-relaxed">
+        {type === 'replace' ? (
+          <div>
+            <span className="mr-2 text-[10px] tracking-widest text-(--dim)">BEFORE</span>
+            {streaming ? <span className="text-(--dim)">{original}</span> : spans(parts, 'added')}
+          </div>
+        ) : null}
+        <div>
+          <span className="mr-2 text-[10px] tracking-widest text-(--dim)">AFTER</span>
+          {spans(parts, 'removed')}
+        </div>
       </div>
     </section>
   );
