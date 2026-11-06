@@ -24,6 +24,7 @@ export interface EditorStatus {
   column: number;
   mode: 'classic' | 'compatible';
   overwrite: boolean;
+  length: number;
 }
 
 export interface EditorOptions {
@@ -62,6 +63,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
       column: graphemeColumn(line.text, selection.head - line.from),
       mode: options.hooks.prefs.keyboardMode,
       overwrite: options.hooks.prefs.overwrite,
+      length: view.state.doc.length,
     });
   };
 

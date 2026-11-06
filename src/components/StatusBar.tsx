@@ -24,6 +24,9 @@ export default function StatusBar({
       <span data-testid="status-overwrite">{status.overwrite ? 'OVR' : 'INS'}</span>
       <span data-testid="status-mode">{status.mode.toUpperCase()}</span>
       <span data-testid="status-ai">AI {aiState}</span>
+      <span data-testid="doc-length" className="hidden">
+        {status.length}
+      </span>
       {message ? <span className="ml-auto text-(--fg)">{message}</span> : null}
     </div>
   );

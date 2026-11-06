@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Preferences } from './commands/registry';
 import BootScreen from './components/BootScreen';
-import Editor from './components/Editor';
 import OpeningMenu from './components/OpeningMenu';
 import { useStorage } from './hooks/useStorage';
 import { clearDraft } from './storage/autosave';
 import type { DocumentRecord } from './storage/db';
 import { createDocument, deleteDocument } from './storage/documents';
 import { findRecovery } from './storage/recovery';
+
+const Editor = lazy(() => import('./components/Editor'));
 
 type Screen = 'boot' | 'menu' | 'editor';
 
@@ -148,16 +149,18 @@ export default function App() {
       ) : null}
 
       {screen === 'editor' && active ? (
-        <Editor
-          key={active.id}
-          document={active}
-          preferences={preferences}
-          dirty={dirty}
-          onPreferencesChange={changePreferences}
-          onSaved={handleSaved}
-          onSaveDone={handleSaveDone}
-          onQuit={quitActive}
-        />
+        <Suspense fallback={<div className="p-4 text-xs text-(--dim)">Loading editor…</div>}>
+          <Editor
+            key={active.id}
+            document={active}
+            preferences={preferences}
+            dirty={dirty}
+            onPreferencesChange={changePreferences}
+            onSaved={handleSaved}
+            onSaveDone={handleSaveDone}
+            onQuit={quitActive}
+          />
+        </Suspense>
       ) : null}
     </main>
   );

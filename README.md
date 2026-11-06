@@ -2,23 +2,40 @@
 
 > Some software refuses to die.
 
-TypeWraith is a keyboard-only writing tool where dot commands drive an LLM. Lines that start with a period are in-band instructions inside your document. Run one, and the AI's answer appears as dim ghost text that you accept or dismiss. One undo reverses an accepted suggestion.
+TypeWraith is a keyboard-only writing tool where dot commands drive an LLM. Lines that start with a period are in-band instructions inside the document. Run one, and the answer appears as dim ghost text that you accept or dismiss. One undo reverses an accepted suggestion.
 
-**Status:** under construction for Kiroween 2026. Live app link, screenshots, keyboard controls, and architecture notes are added as milestones land.
+**Kiroween 2026 submission.** Live app URL is added after the first Cloudflare deploy (`T-M7-16`). Until then, run the production preview locally.
 
-## Quick start
+## Features
 
-```bash
-npm install
-npm run dev        # local dev server
-npm run verify     # typecheck + lint + unit tests
-npm run test:e2e   # Playwright (Chromium)
-npm run build      # production build
-```
+- WordStar-style diamond navigation, word motion, block operations, and one-step undo.
+- A pure TypeScript command engine with Classic and Compatible keyboard modes.
+- Dot commands: `.ai tighten`, `.ai tone formal`, `.ai translate`, `.ai proofread`, `.ai summarize`, `.ghost [n]`, plus `.pa`, `.he`, `.fo`, `.lm`, `.rm`, `.cp`.
+- Ghost text as decorations: never inserted until accepted, and acceptance is one undoable transaction.
+- IndexedDB persistence with recovery drafts and five retained snapshots.
+- Markdown, plain text, and exact source export.
+- Green or amber phosphor theme, with a boot screen.
+- Grapheme-aware columns and cursor movement, including Hindi and combining characters.
 
-Requires Node 22 or newer.
+## Keyboard
 
-## How it will work
+Compatible mode is the default. Classic mode uses the historical bindings; full reference in `docs/KEYS.md`.
+
+| Action | Compatible | Classic |
+|--------|------------|---------|
+| Move | Arrows or `^E/^X/^S/^D` | `^E/^X/^S/^D` |
+| Word | `^A` / `^F` | `^A` / `^F` |
+| Delete char/word/line | `Alt+G` / `Alt+T` / `Alt+Y` | `^G` / `^T` / `^Y` |
+| Blocks | `Alt+K B/K/C/V/Y/H` | `^K B/K/C/V/Y/H` |
+| Save / done / quit | `Alt+K S/D/Q` | `^K S/D/Q` |
+| Undo / redo | `^U` / `^Q U` | `^U` / `^Q U` |
+| Run AI directive | `Alt+O A` | `^OA` |
+| Accept / reject ghost | `Alt+K G` / `Esc` | `^KG` / `Esc` |
+| Overwrite | Insert | Insert |
+
+Ctrl+V is never bound, so system paste always works.
+
+## Dot commands
 
 ```
 The door slowly opened.
@@ -26,11 +43,67 @@ The door slowly opened.
 .ghost 120
 ```
 
-Put the cursor on a directive and run it. The model's continuation streams in as ghost text. Accept it with `Alt+K G` (Compatible mode) or reject with `Esc`. The document is never changed until you accept.
+Put the cursor on the directive line or in its target paragraph, then run it. `.ai` targets a paragraph; `.ghost` inserts after the directive, including at end of document. Unknown dot lines are preserved. Full reference: `docs/DOT_COMMANDS.md`.
 
-## Built with Kiro
+## Architecture
 
-This project is developed spec-first with Kiro. The `.kiro/` folder holds the requirements, design, task breakdown, steering docs, hooks, skills, and a reviewer agent. A fuller write-up lands in `docs/KIRO_USAGE.md`.
+```
+React shell
+  └─ lazy-loaded Editor → CodeMirror 6
+       ├─ pure Command Engine (keymap, sequence machine, registry, handlers)
+       ├─ editor adapters (command adapter, state fields, decorations)
+       ├─ pure AI engine (ghost state + SSE client) → Cloudflare Worker
+       └─ IndexedDB storage (Dexie)
+```
+
+The command engine, dot parser, and ghost state machine never import React or CodeMirror. A repository check enforces that boundary.
+
+## Run
+
+Requires Node 22 or newer.
+
+```bash
+npm install
+npm run dev          # Vite dev server
+npm run verify       # typecheck + lint + unit/property tests
+npm run test:e2e     # Playwright, Chromium
+npm run build        # production build
+npm run preview      # production preview
+```
+
+## Deploy
+
+Cloudflare serves the SPA as Workers static assets and routes `/v1/*` to the AI gateway Worker.
+
+```bash
+npm run build
+npm run deploy       # wrangler deploy
+```
+
+CI is in `.github/workflows/ci.yml`; deployment is in `.github/workflows/deploy.yml` and expects `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
+
+## How Kiro was used
+
+Spec-first: requirements, design, and per-milestone subtasks; steering files; four hooks; five skills; a read-only reviewer agent; a Playwright MCP config; and property-based tests. See [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md).
+
+## Known limitations
+
+- The first real deploy and the real Workers AI model verification are pending a Cloudflare account.
+- Multi-tab editing is not coordinated; last write wins.
+- IndexedDB may be evicted; export is the durable backup.
+- The Worker is unauthenticated and rate limiting is best-effort.
+- Classic fullscreen capture requires the Keyboard Lock API (Chromium only).
+- Snapshot browser, ruler, find/replace, print, and MailMerge are P1/Phase 2.
+
+## Documentation
+
+- [`docs/README.md`](docs/README.md) — extended overview
+- [`docs/KEYS.md`](docs/KEYS.md) — generated keyboard reference
+- [`docs/DOT_COMMANDS.md`](docs/DOT_COMMANDS.md) — command reference
+- [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) — Kiro write-up
+- [`docs/DEVLOG.md`](docs/DEVLOG.md) — development log
+- [`docs/DEMO.md`](docs/DEMO.md) — 3-minute demo script
+- [`.kiro/specs/typewraith-mvp/`](.kiro/specs/typewraith-mvp/) — requirements, design, tasks
 
 ## License
 
@@ -38,4 +111,4 @@ This project is developed spec-first with Kiro. The `.kiro/` folder holds the re
 
 ## Historical note
 
-TypeWraith is a clean-room tribute to the dot-command word processors of the late 1970s and 1980s, such as WordStar. It contains no code, binaries, or documentation from those products.
+TypeWraith is a clean-room tribute to the dot-command word processors of the late 1970s and 1980s, such as WordStar. It contains no code, binaries, or documentation from those products. The historical name appears only in documentation, never in the product UI.

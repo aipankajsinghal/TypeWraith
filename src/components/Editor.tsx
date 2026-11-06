@@ -55,6 +55,7 @@ export default function Editor({
     column: 1,
     mode: preferences.keyboardMode,
     overwrite: preferences.overwrite,
+    length: document.content.length,
   });
   const [aiState, setAiState] = useState<GhostPhase>('idle');
   const [menu, setMenu] = useState<{ prefix: string; options: PrefixMenuOption[] } | null>(null);
