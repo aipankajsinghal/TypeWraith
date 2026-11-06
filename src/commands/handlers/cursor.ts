@@ -1,12 +1,5 @@
-import {
-  codePointAfter,
-  codePointBefore,
-  lineEnd,
-  lineStart,
-  moveVertical,
-  moveWordLeft,
-  moveWordRight,
-} from '../../utils/text';
+import { lineEnd, lineStart, moveVertical, moveWordLeft, moveWordRight } from '../../utils/text';
+import { nextGraphemeEnd, previousGraphemeStart } from '../../utils/unicode';
 import type { CommandIntent, CommandRegistry, CommandContext } from '../registry';
 
 function cursor(pos: number): CommandIntent {
@@ -30,12 +23,12 @@ export function registerCursorHandlers(registry: CommandRegistry): void {
   );
   registry.register('cursorLeft', (context) =>
     context.selection.from === context.selection.to
-      ? cursor(codePointBefore(context.doc.text, context.selection.from))
+      ? cursor(previousGraphemeStart(context.doc.text, context.selection.from))
       : cursor(anchor(context)),
   );
   registry.register('cursorRight', (context) =>
     context.selection.from === context.selection.to
-      ? cursor(codePointAfter(context.doc.text, context.selection.to))
+      ? cursor(nextGraphemeEnd(context.doc.text, context.selection.to))
       : cursor(focus(context)),
   );
   registry.register('wordLeft', (context) =>

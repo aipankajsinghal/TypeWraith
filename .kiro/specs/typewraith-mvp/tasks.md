@@ -4,7 +4,7 @@
 
 This file gives Kiro one executable checkbox per subtask, while the detailed definitions live in `tasks/`. Regenerate with `node scripts/build-kiro-tasks.mjs`.
 
-Progress: 84/117 P0 subtasks complete.
+Progress: 90/117 P0 subtasks complete.
 
 P0 gate: complete M0–M4 before M6–M7. Do not run all tasks in parallel.
 
@@ -124,12 +124,12 @@ Source: [tasks/04-ai-worker-ghost.md](tasks/04-ai-worker-ghost.md)
 
 Source: [tasks/06-polish.md](tasks/06-polish.md)
 
-- [ ] `T-M6-01` — Implement green and amber phosphor themes with the CSS variables (`FR-011-AC-2`, `FR-011-AC-3`)
-- [ ] `T-M6-02` — Implement theme toggle and persistence (`FR-011-AC-4`)
-- [ ] `T-M6-03` — Implement grapheme-aware line/column reporting with `Intl.Segmenter` fallback (`FR-009-AC-6`)
-- [ ] `T-M6-04` — Add Hindi and combining-character fixtures plus example and property tests: columns never exceed grapheme length and are monotonic along a line (`NFR-007-AC-3`, `NFR-007-AC-6`)
-- [ ] `T-M6-05` — Implement the insert/overwrite toggle on the Insert key only (no Ctrl/Alt binding) and show it in the status line (`FR-009-AC-5`)
-- [ ] `T-M6-08` — Generate `docs/KEYS.md` from `keymap.ts` (`FR-008-AC-6`)
+- [x] `T-M6-01` — Implement green and amber phosphor themes with the CSS variables (`FR-011-AC-2`, `FR-011-AC-3`)
+- [x] `T-M6-02` — Implement theme toggle and persistence (`FR-011-AC-4`)
+- [x] `T-M6-03` — Implement grapheme-aware line/column reporting with `Intl.Segmenter` fallback (`FR-009-AC-6`)
+- [x] `T-M6-04` — Add Hindi and combining-character fixtures plus example and property tests: columns never exceed grapheme length and are monotonic along a line (`NFR-007-AC-3`, `NFR-007-AC-6`)
+- [x] `T-M6-05` — Implement the insert/overwrite toggle on the Insert key only (no Ctrl/Alt binding) and show it in the status line (`FR-009-AC-5`)
+- [x] `T-M6-08` — Generate `docs/KEYS.md` from `keymap.ts` (`FR-008-AC-6`)
 
 ## M7 — Hardening and Demo
 

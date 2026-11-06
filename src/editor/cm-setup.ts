@@ -10,11 +10,13 @@ import { EditorView, keymap } from '@codemirror/view';
 import { resolveBindings } from '../commands/keymap';
 import type { CommandRegistry } from '../commands/registry';
 import { KeySequenceMachine } from '../commands/state-machine';
+import { graphemeColumn } from '../utils/unicode';
 import { applyIntent, buildContext, type AdapterHooks } from './command-adapter';
 import { blockHighlight } from './decorations/block-highlight';
 import { dotLineDimming } from './decorations/dot-lines';
 import { ghostDecorations, ghostField } from './decorations/ghost-text';
-import { blockField, docVersionField } from './state';
+import { overwriteInputHandler } from './overwrite';
+import { blockField, docVersionField, overwriteField } from './state';
 import { retroTheme } from './theme-retro';
 
 export interface EditorStatus {
@@ -57,7 +59,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
     const line = view.state.doc.lineAt(selection.head);
     options.onStatus?.({
       line: line.number,
-      column: selection.head - line.from + 1,
+      column: graphemeColumn(line.text, selection.head - line.from),
       mode: options.hooks.prefs.keyboardMode,
       overwrite: options.hooks.prefs.overwrite,
     });
@@ -114,6 +116,8 @@ export function createEditor(options: EditorOptions): EditorHandle {
       history(),
       blockField,
       docVersionField,
+      overwriteField,
+      overwriteInputHandler,
       blockHighlight,
       dotLineDimming,
       ghostField,

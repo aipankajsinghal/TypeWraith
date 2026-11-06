@@ -9,7 +9,7 @@ import { formatCombo, resolveBindings } from '../commands/keymap';
 import { CommandRegistry, type Preferences } from '../commands/registry';
 import { createEditor, type EditorStatus } from '../editor/cm-setup';
 import { setGhostEffect } from '../editor/decorations/ghost-text';
-import { docVersionField } from '../editor/state';
+import { docVersionField, setOverwriteEffect } from '../editor/state';
 import { downloadText } from '../export/download';
 import { exportMarkdown, exportPlaintext, exportSource } from '../export/markdown';
 import { clearDraft, saveDraft } from '../storage/autosave';
@@ -247,6 +247,7 @@ export default function Editor({
             overwrite: updated.overwrite,
             mode: updated.keyboardMode,
           }));
+          viewRef.current?.dispatch({ effects: setOverwriteEffect.of(updated.overwrite) });
         },
         onEffect: (effect, payload) => {
           if (effect === 'ai-run') {
@@ -290,6 +291,7 @@ export default function Editor({
     });
 
     viewRef.current = handle.view;
+    handle.view.dispatch({ effects: setOverwriteEffect.of(prefsRef.current.overwrite) });
     snapshotTimer = setInterval(() => {
       const view = viewRef.current;
       if (!view || !dirtyRef.current) return;

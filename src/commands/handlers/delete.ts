@@ -1,4 +1,5 @@
-import { codePointAfter, codePointBefore, lineAt, moveWordRight } from '../../utils/text';
+import { lineAt, moveWordRight } from '../../utils/text';
+import { nextGraphemeEnd, previousGraphemeStart } from '../../utils/unicode';
 import type { CommandIntent, CommandContext, CommandRegistry } from '../registry';
 function replace(from: number, to: number): CommandIntent {
   return {
@@ -24,7 +25,7 @@ export function registerDeleteHandlers(registry: CommandRegistry): void {
     if (range) return replace(range.from, range.to);
 
     const position = context.selection.from;
-    return replace(position, codePointAfter(context.doc.text, position));
+    return replace(position, nextGraphemeEnd(context.doc.text, position));
   });
 
   registry.register('deleteWord', (context) => {
@@ -48,6 +49,6 @@ export function registerDeleteHandlers(registry: CommandRegistry): void {
     if (range) return replace(range.from, range.to);
 
     const position = context.selection.from;
-    return replace(codePointBefore(context.doc.text, position), position);
+    return replace(previousGraphemeStart(context.doc.text, position), position);
   });
 }

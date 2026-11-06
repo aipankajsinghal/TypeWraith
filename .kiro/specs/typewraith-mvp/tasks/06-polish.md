@@ -2,7 +2,7 @@
 
 **Priority**: P0 core / P1 extras  
 **Depends on**: M1–M4  
-**Status**: pending  
+**Status**: complete (P1 polish remains)  
 **Requirements**: FR-009, FR-011, NFR-003, NFR-007-AC-3 (P0); FR-015, FR-016, FR-018, FR-019, FR-022 (P1)
 
 ## Goal
@@ -21,12 +21,12 @@ The app looks like a phosphor terminal and reports positions correctly for Unico
 
 ### P0
 
-- [ ] `T-M6-01` — Implement green and amber phosphor themes with the CSS variables (`FR-011-AC-2`, `FR-011-AC-3`)
-- [ ] `T-M6-02` — Implement theme toggle and persistence (`FR-011-AC-4`)
-- [ ] `T-M6-03` — Implement grapheme-aware line/column reporting with `Intl.Segmenter` fallback (`FR-009-AC-6`)
-- [ ] `T-M6-04` — Add Hindi and combining-character fixtures plus example and property tests: columns never exceed grapheme length and are monotonic along a line (`NFR-007-AC-3`, `NFR-007-AC-6`)
-- [ ] `T-M6-05` — Implement the insert/overwrite toggle on the Insert key only (no Ctrl/Alt binding) and show it in the status line (`FR-009-AC-5`)
-- [ ] `T-M6-08` — Generate `docs/KEYS.md` from `keymap.ts` (`FR-008-AC-6`)
+- [x] `T-M6-01` — Implement green and amber phosphor themes with the CSS variables (`FR-011-AC-2`, `FR-011-AC-3`)
+- [x] `T-M6-02` — Implement theme toggle and persistence (`FR-011-AC-4`)
+- [x] `T-M6-03` — Implement grapheme-aware line/column reporting with `Intl.Segmenter` fallback (`FR-009-AC-6`)
+- [x] `T-M6-04` — Add Hindi and combining-character fixtures plus example and property tests: columns never exceed grapheme length and are monotonic along a line (`NFR-007-AC-3`, `NFR-007-AC-6`)
+- [x] `T-M6-05` — Implement the insert/overwrite toggle on the Insert key only (no Ctrl/Alt binding) and show it in the status line (`FR-009-AC-5`)
+- [x] `T-M6-08` — Generate `docs/KEYS.md` from `keymap.ts` (`FR-008-AC-6`)
 
 ### P1 (only after the P0 gate)
 

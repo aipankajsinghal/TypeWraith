@@ -63,4 +63,20 @@ test.describe('editor', () => {
     await page.keyboard.press('s');
     await expect(page.getByTestId('status')).toContainText('Saved');
   });
+
+  test('overwrites the next grapheme when overwrite is on', async ({ page }) => {
+    await openNewDocument(page, 'abc');
+    await page.keyboard.press('Alt+q');
+    await page.keyboard.press('r');
+    await page.keyboard.press('Insert');
+
+    await page.keyboard.type('X');
+    await expect(page.locator('.cm-content')).toHaveText('Xbc');
+  });
+
+  test('counts status columns in grapheme clusters', async ({ page }) => {
+    await openNewDocument(page);
+    await page.keyboard.insertText('a\u0301b');
+    await expect(page.getByTestId('status-column')).toHaveText('C 3');
+  });
 });
