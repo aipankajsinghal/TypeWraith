@@ -26,7 +26,7 @@ await page.getByRole('button', { name: 'New document' }).waitFor();
 await page.getByRole('button', { name: 'New document' }).click();
 await page.locator('.cm-content').click();
 await page.keyboard.type(
-  'The door opened on a hallway that should not have existed.\n\n.ai tighten\nThe hallway was very long and it seemed to go on for a long time in a way that felt excessive and unnecessarily drawn out.\n\n.ghost 60\n',
+  '.he Draft — #\n.fo Page #\nThe door opened on a hallway that should not have existed.\n\n.ai tighten\nThe hallway was very long and it seemed to go on for a long time in a way that felt excessive and unnecessarily drawn out.\n\n.ghost 60\n',
   { delay: 6 },
 );
 await page.waitForTimeout(800);
@@ -66,7 +66,7 @@ await page.keyboard.press('Escape');
 await page.waitForTimeout(300);
 
 await page.getByTestId('focus-toggle').click();
-await page.locator('.cm-content').click();
+await page.locator('.cm-line', { hasText: 'The door opened' }).click();
 await page.waitForTimeout(600);
 await page.screenshot({ path: `${out}/focus.png` });
 
