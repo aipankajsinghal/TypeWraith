@@ -16,6 +16,7 @@ Built for **Kiroween 2026**.
 - Ghost text as decorations: never inserted until accepted, and acceptance is one undoable transaction.
 - IndexedDB persistence with recovery drafts and five retained snapshots.
 - Markdown, plain text, and exact source export.
+- Print preview that honors `.he`, `.fo`, `.lm`, `.rm`, and `.pa`, then prints or saves to PDF through the browser.
 - Green or amber phosphor theme, with a boot screen.
 - Grapheme-aware columns and cursor movement, including Hindi and combining characters.
 

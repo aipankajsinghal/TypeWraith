@@ -67,6 +67,16 @@ For `.ghost`:
 2. The insertion anchor is immediately after the directive line.
 3. EOF is valid.
 
+## Print preview
+
+`Print` opens a paginated preview and then uses the browser's print dialog, so "Save as PDF" works without a PDF library.
+
+- `.he <text>` and `.fo <text>` become the running header and footer. `#` is replaced with the page number.
+- `.lm <n>` and `.rm <n>` add left and right margins in character units.
+- `.pa` starts a new page.
+- `.cp <n>` is treated as a page break in the MVP; the conditional line-count rule is not simulated.
+- `.he`, `.fo`, `.lm`, and `.rm` apply to the whole document in the current implementation.
+
 ## Export
 
 - **Markdown:** directives and formatting commands stripped; `.pa` becomes `---`; unknown dot lines preserved.

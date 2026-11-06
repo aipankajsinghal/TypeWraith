@@ -22,6 +22,7 @@ import GhostDiff from './GhostDiff';
 import HelpOverlay from './HelpOverlay';
 import PrefixMenu, { type PrefixMenuOption } from './PrefixMenu';
 import PreviewModal from './PreviewModal';
+import PrintPreview from './PrintPreview';
 import StatusBar from './StatusBar';
 
 export interface EditorProps {
@@ -67,6 +68,7 @@ export default function Editor({
     type: 'replace' | 'insert';
   } | null>(null);
   const [previewText, setPreviewText] = useState<string | null>(null);
+  const [printText, setPrintText] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [menu, setMenu] = useState<{ prefix: string; options: PrefixMenuOption[] } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -345,11 +347,16 @@ export default function Editor({
     setPreviewText(viewRef.current?.state.doc.toString() ?? '');
   };
 
+  const handlePrint = (): void => {
+    setPrintText(viewRef.current?.state.doc.toString() ?? '');
+  };
+
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <ExportBar
         onExport={handleExport}
         onPreview={handlePreview}
+        onPrint={handlePrint}
         onHelp={() => setHelpOpen(true)}
       />
       <StatusBar status={status} fileName={document.title} aiState={aiState} message={message} />
@@ -365,6 +372,9 @@ export default function Editor({
       {menu ? <PrefixMenu prefix={menu.prefix} options={menu.options} /> : null}
       {previewText !== null ? (
         <PreviewModal text={previewText} onClose={() => setPreviewText(null)} />
+      ) : null}
+      {printText !== null ? (
+        <PrintPreview text={printText} onClose={() => setPrintText(null)} />
       ) : null}
       {helpOpen ? (
         <HelpOverlay mode={prefs.keyboardMode} onClose={() => setHelpOpen(false)} />
