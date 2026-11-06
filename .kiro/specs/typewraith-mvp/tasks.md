@@ -4,7 +4,7 @@
 
 This file gives Kiro one executable checkbox per subtask, while the detailed definitions live in `tasks/`. Regenerate with `node scripts/build-kiro-tasks.mjs`.
 
-Progress: 19/117 P0 subtasks complete.
+Progress: 23/117 P0 subtasks complete.
 
 P0 gate: complete M0–M4 before M6–M7. Do not run all tasks in parallel.
 
@@ -38,9 +38,9 @@ Source: [tasks/00-scaffold.md](tasks/00-scaffold.md)
 Source: [tasks/01-editor-core.md](tasks/01-editor-core.md)
 
 - [ ] `T-M1-01` — Build the CodeMirror 6 editor with history, line numbers off, and a replaceable theme compartment (`FR-012-AC-5`)
-- [ ] `T-M1-02` — Author `keymap.ts` with all bindings, `mode` fields, and descriptions (`FR-008-AC-6`)
-- [ ] `T-M1-03` — Implement `resolveBindings(mode)` and the duplicate-binding test (`FR-008-AC-9`)
-- [ ] `T-M1-04` — Implement the pure `KeySequenceMachine` for ^K/^Q/^O prefixes with a 600ms menu callback (`FR-002-AC-5`, `FR-009-AC-3`)
+- [x] `T-M1-02` — Author `keymap.ts` with all bindings, `mode` fields, and descriptions (`FR-008-AC-6`)
+- [x] `T-M1-03` — Implement `resolveBindings(mode)` and the duplicate-binding test (`FR-008-AC-9`)
+- [x] `T-M1-04` — Implement the pure `KeySequenceMachine` for ^K/^Q/^O prefixes with a 600ms menu callback (`FR-002-AC-5`, `FR-009-AC-3`)
 - [ ] `T-M1-05` — Wire one CodeMirror keymap handler that feeds the machine and calls `preventDefault()` (`FR-008-AC-2`)
 - [ ] `T-M1-06` — Implement diamond keys, word motion, page motion, and arrow-key alternates (`FR-001-AC-1`…`FR-001-AC-9`)
 - [ ] `T-M1-07` — Implement ^Q line/document extremes (`FR-002-AC-1`…`FR-002-AC-4`)
@@ -53,7 +53,7 @@ Source: [tasks/01-editor-core.md](tasks/01-editor-core.md)
 - [ ] `T-M1-14` — Generate `docs/KEYS.md` from `keymap.ts`
 - [ ] `T-M1-15` — Add `src/editor/command-adapter.ts`; commands return intents, never import CodeMirror (`design.md` §4.3)
 - [ ] `T-M1-16` — Add a test that `src/commands/` has no React/CodeMirror imports
-- [ ] `T-M1-17` — Property test: for arbitrary key streams the sequence machine never throws and Escape always clears the pending prefix (`NFR-007-AC-6`, `FR-002-AC-5`)
+- [x] `T-M1-17` — Property test: for arbitrary key streams the sequence machine never throws and Escape always clears the pending prefix (`NFR-007-AC-6`, `FR-002-AC-5`)
 
 ## M2 — Storage, Opening Menu, Recovery
 
