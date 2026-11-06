@@ -76,6 +76,7 @@ intact; overwrite toggles with the Insert key only.
 | Ins | Toggle insert/overwrite | P0 |
 | Alt+O → Z | Toggle focus mode (compatible) | P0 |
 | Alt+O → T | Toggle typewriter scrolling (compatible) | P0 |
+| Alt+O → L | Toggle directive outline (compatible) | P0 |
 
 ### ai
 
@@ -155,6 +156,7 @@ intact; overwrite toggles with the Insert key only.
 | Ins | Toggle insert/overwrite | P0 |
 | ^O → Z | Toggle focus mode | P0 |
 | ^O → T | Toggle typewriter scrolling | P0 |
+| ^O → L | Toggle directive outline | P0 |
 
 ### ai
 

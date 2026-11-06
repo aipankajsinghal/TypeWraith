@@ -6,6 +6,7 @@ import { registerDeleteHandlers } from './delete';
 import { registerFileHandlers } from './file';
 import { registerHelpHandlers } from './help';
 import { registerHistoryHandlers } from './history';
+import { registerOutlineHandlers } from './outline';
 import { registerPreferenceHandlers } from './preferences';
 
 export function registerDefaultHandlers(registry: CommandRegistry): CommandRegistry {
@@ -17,5 +18,6 @@ export function registerDefaultHandlers(registry: CommandRegistry): CommandRegis
   registerPreferenceHandlers(registry);
   registerAiHandlers(registry);
   registerHelpHandlers(registry);
+  registerOutlineHandlers(registry);
   return registry;
 }

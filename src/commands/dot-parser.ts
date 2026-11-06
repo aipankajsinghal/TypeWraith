@@ -151,7 +151,9 @@ export function resolveAiTarget(
   if (parsed?.kind === 'ai') {
     const lines = text.split('\n');
     for (let number = line.number + 1; number <= lines.length; number += 1) {
-      if ((lines[number - 1] ?? '').trim() !== '') {
+      const candidate = lines[number - 1] ?? '';
+      if (parseLine(candidate, number)) continue;
+      if (candidate.trim() !== '') {
         return paragraphAt(text, lineStartAt(text, number), line.number + 1);
       }
     }

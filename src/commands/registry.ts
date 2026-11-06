@@ -62,6 +62,7 @@ export type CommandIntent =
         | 'ghost-accept'
         | 'ghost-reject'
         | 'help'
+        | 'outline-toggle'
         | 'undo'
         | 'redo';
       payload?: unknown;

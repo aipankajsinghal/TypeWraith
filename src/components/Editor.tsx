@@ -1,10 +1,11 @@
 import { EditorSelection } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { streamAi } from '../ai/client';
 import { GhostController, type GhostPhase, type GhostRequest } from '../ai/ghost-text';
 import type { AiRunPayload } from '../commands/handlers/ai';
 import { registerDefaultHandlers } from '../commands/handlers';
+import { listDirectives } from '../commands/directives';
 import { formatCombo, resolveBindings } from '../commands/keymap';
 import { CommandRegistry, type Preferences } from '../commands/registry';
 import { createEditor, type EditorStatus } from '../editor/cm-setup';
@@ -23,6 +24,7 @@ import { commitDocument } from '../storage/documents';
 import { storageErrorMessage } from '../storage/persist';
 import { createSnapshot } from '../storage/snapshots';
 import ExportBar, { type ExportKind } from './ExportBar';
+import DirectiveOutline from './DirectiveOutline';
 import GhostDiff from './GhostDiff';
 import HelpOverlay from './HelpOverlay';
 import PrefixMenu, { type PrefixMenuOption } from './PrefixMenu';
@@ -77,6 +79,10 @@ export default function Editor({
   const [previewText, setPreviewText] = useState<string | null>(null);
   const [printText, setPrintText] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [outlineText, setOutlineText] = useState(document.content);
+  const outlineOpenRef = useRef(false);
+  const outlineEntries = useMemo(() => listDirectives(outlineText), [outlineText]);
   const [menu, setMenu] = useState<{ prefix: string; options: PrefixMenuOption[] } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -111,6 +117,27 @@ export default function Editor({
     },
     [onPreferencesChange],
   );
+
+  const toggleOutline = useCallback(() => {
+    setOutlineOpen((current) => {
+      const next = !current;
+      outlineOpenRef.current = next;
+      if (next) setOutlineText(viewRef.current?.state.doc.toString() ?? '');
+      return next;
+    });
+  }, []);
+
+  const closeOutline = useCallback(() => {
+    outlineOpenRef.current = false;
+    setOutlineOpen(false);
+  }, []);
+
+  const jumpTo = useCallback((position: number) => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({ selection: { anchor: position }, scrollIntoView: true });
+    view.focus();
+  }, []);
 
   useEffect(() => {
     if (!hostRef.current) return;
@@ -319,12 +346,15 @@ export default function Editor({
             setMessage('Export requested');
           } else if (effect === 'help') {
             setHelpOpen(true);
+          } else if (effect === 'outline-toggle') {
+            toggleOutline();
           }
         },
       },
       onStatus: setStatus,
       onDocChanged: (view) => {
         scheduleDraft();
+        if (outlineOpenRef.current) setOutlineText(view.state.doc.toString());
         if (ghost.invalidateIfStale(view.state.field(docVersionField))) {
           abort?.abort();
           abort = null;
@@ -359,7 +389,7 @@ export default function Editor({
       viewRef.current = null;
       handle.destroy();
     };
-  }, [applyPreferences, document.id, onQuit, onSaveDone, onSaved]);
+  }, [applyPreferences, document.id, onQuit, onSaveDone, onSaved, toggleOutline]);
 
   const handleExport = (kind: ExportKind): void => {
     const text = viewRef.current?.state.doc.toString() ?? '';
@@ -388,9 +418,16 @@ export default function Editor({
         typewriter={prefs.typewriterMode}
         onToggleFocus={() => applyPreferences({ focusMode: !prefs.focusMode })}
         onToggleTypewriter={() => applyPreferences({ typewriterMode: !prefs.typewriterMode })}
+        outline={outlineOpen}
+        onToggleOutline={toggleOutline}
       />
       <StatusBar status={status} fileName={document.title} aiState={aiState} message={message} />
-      <div ref={hostRef} className="min-h-0 flex-1 overflow-hidden" data-testid="editor" />
+      <div className="flex min-h-0 flex-1">
+        <div ref={hostRef} className="min-h-0 flex-1 overflow-hidden" data-testid="editor" />
+        {outlineOpen ? (
+          <DirectiveOutline entries={outlineEntries} onJump={jumpTo} onClose={closeOutline} />
+        ) : null}
+      </div>
       {ghostCard && ['requested', 'streaming', 'ready'].includes(aiState) ? (
         <GhostDiff
           original={ghostCard.original}

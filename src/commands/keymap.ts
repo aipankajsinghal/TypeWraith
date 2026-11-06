@@ -266,6 +266,11 @@ export const KEYMAP: readonly KeyBinding[] = [
     'Toggle typewriter scrolling (compatible)',
     ['alt+o', 't'],
   ),
+  defineBinding('outlineToggle', 'classic', 'format', 'Toggle directive outline', ['ctrl+o', 'l']),
+  defineBinding('outlineToggle', 'compatible', 'format', 'Toggle directive outline (compatible)', [
+    'alt+o',
+    'l',
+  ]),
 
   // AI
   defineBinding('aiRun', 'classic', 'ai', 'Run AI directive', ['ctrl+o', 'a']),

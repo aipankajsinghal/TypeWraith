@@ -7,8 +7,10 @@ export interface ExportBarProps {
   onHelp: () => void;
   focus: boolean;
   typewriter: boolean;
+  outline: boolean;
   onToggleFocus: () => void;
   onToggleTypewriter: () => void;
+  onToggleOutline: () => void;
 }
 
 export default function ExportBar({
@@ -18,8 +20,10 @@ export default function ExportBar({
   onHelp,
   focus,
   typewriter,
+  outline,
   onToggleFocus,
   onToggleTypewriter,
+  onToggleOutline,
 }: ExportBarProps) {
   return (
     <div className="flex items-center gap-2 border-b border-(--dim) px-4 py-1 text-xs">
@@ -59,6 +63,16 @@ export default function ExportBar({
         }`}
       >
         Type
+      </button>
+      <button
+        type="button"
+        onClick={onToggleOutline}
+        data-testid="outline-toggle"
+        className={`border px-2 py-0.5 ${
+          outline ? 'border-(--fg) text-(--fg)' : 'border-(--dim) text-(--dim)'
+        }`}
+      >
+        Outline
       </button>
       <button
         type="button"
