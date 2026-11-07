@@ -12,7 +12,7 @@ test('loads the app shell quickly', async ({ page }) => {
 test('edits a 100k-character document without a stall', async ({ page }) => {
   await openMenu(page);
   const big = 'a'.repeat(100_000);
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.getByTestId('import-text-input').setInputFiles({
     name: 'big.txt',
     mimeType: 'text/plain',
     buffer: Buffer.from(big),

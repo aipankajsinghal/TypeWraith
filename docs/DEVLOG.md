@@ -54,6 +54,7 @@
 - The boot screen now derives the diamond, word motion, save, AI, accept, and help keys from `resolveBindings`; the opening menu points at `Alt+H`.
 - Wired the custom dot-handler path through `Alt+O A`; the first custom command is intentionally undocumented.
 - The opening menu hints at a hidden 80s easter egg, and the first launch shows a one-time unlock banner.
+- Added a local-first trust note and JSON backup export/import. Import merges by document ID and keeps unrelated local documents.
 
 ## 2026-11-06 — M2 storage and M6 polish
 

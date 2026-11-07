@@ -27,7 +27,7 @@ test.describe('storage and recovery', () => {
 
   test('imports a markdown file as a new document', async ({ page }) => {
     await openMenu(page);
-    await page.locator('input[type="file"]').setInputFiles({
+    await page.getByTestId('import-text-input').setInputFiles({
       name: 'hello.md',
       mimeType: 'text/markdown',
       buffer: Buffer.from('# Imported\n'),

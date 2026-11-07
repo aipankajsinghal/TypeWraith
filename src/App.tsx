@@ -7,6 +7,8 @@ import { clearDraft } from './storage/autosave';
 import type { DocumentRecord } from './storage/db';
 import { createDocument, deleteDocument } from './storage/documents';
 import { findRecovery } from './storage/recovery';
+import { createBackup, parseBackup, restoreBackup, serializeBackup } from './storage/backup';
+import { downloadText } from './export/download';
 
 const Editor = lazy(() => import('./components/Editor'));
 
@@ -80,6 +82,33 @@ export default function App() {
     [refresh],
   );
 
+  const downloadBackup = useCallback(async () => {
+    const backup = await createBackup();
+    const date = new Date(backup.exportedAt).toISOString().slice(0, 10);
+    downloadText(`typewraith-backup-${date}.json`, serializeBackup(backup), 'application/json');
+  }, []);
+
+  const importBackup = useCallback(
+    async (file: File) => {
+      try {
+        const backup = parseBackup(await file.text());
+        if (
+          !window.confirm(
+            `Import ${backup.documents.length} document(s)? Matching documents are replaced; other local documents are kept.`,
+          )
+        ) {
+          return;
+        }
+        const counts = await restoreBackup(backup);
+        await refresh();
+        window.alert(`Imported ${counts.documents} document(s).`);
+      } catch (error) {
+        window.alert(error instanceof Error ? error.message : 'Could not import that backup.');
+      }
+    },
+    [refresh],
+  );
+
   const changePreferences = useCallback(
     (partial: Partial<Preferences>) => {
       void savePreferences(partial);
@@ -145,6 +174,8 @@ export default function App() {
           onImport={(name, content) => void importDocument(name, content)}
           onDelete={(document) => void removeDocument(document)}
           onPreferencesChange={changePreferences}
+          onBackup={() => void downloadBackup()}
+          onImportBackup={(file) => void importBackup(file)}
         />
       ) : null}
 

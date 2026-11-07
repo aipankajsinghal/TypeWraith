@@ -11,7 +11,12 @@ export function useStorage() {
   const [ready, setReady] = useState(false);
 
   const refresh = useCallback(async () => {
-    setDocuments(await listDocuments());
+    const [loadedDocuments, loadedPreferences] = await Promise.all([
+      listDocuments(),
+      getPreferences(),
+    ]);
+    setDocuments(loadedDocuments);
+    setPreferences(loadedPreferences);
   }, []);
 
   useEffect(() => {

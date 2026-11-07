@@ -10,6 +10,8 @@ export interface OpeningMenuProps {
   onImport: (name: string, content: string) => void;
   onDelete: (document: DocumentRecord) => void;
   onPreferencesChange: (partial: Partial<Preferences>) => void;
+  onBackup: () => void;
+  onImportBackup: (file: File) => void;
 }
 
 function formatDate(timestamp: number): string {
@@ -25,8 +27,11 @@ export default function OpeningMenu({
   onImport,
   onDelete,
   onPreferencesChange,
+  onBackup,
+  onImportBackup,
 }: OpeningMenuProps) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const backupRef = useRef<HTMLInputElement>(null);
 
   return (
     <div data-testid="opening-menu" className="mx-auto w-full max-w-3xl p-6 font-mono">
@@ -50,10 +55,37 @@ export default function OpeningMenu({
           type="file"
           accept=".txt,.md,text/plain,text/markdown"
           className="hidden"
+          data-testid="import-text-input"
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (!file) return;
             void file.text().then((content) => onImport(file.name, content));
+            event.target.value = '';
+          }}
+        />
+        <button
+          type="button"
+          onClick={onBackup}
+          className="border border-(--dim) px-3 py-1 text-sm text-(--dim)"
+        >
+          Download backup
+        </button>
+        <button
+          type="button"
+          onClick={() => backupRef.current?.click()}
+          className="border border-(--dim) px-3 py-1 text-sm text-(--dim)"
+        >
+          Import backup
+        </button>
+        <input
+          ref={backupRef}
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          data-testid="import-backup-input"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) onImportBackup(file);
             event.target.value = '';
           }}
         />
@@ -85,7 +117,10 @@ export default function OpeningMenu({
         ) : null}
       </ul>
 
-      <p className="-mt-5 text-xs text-(--dim)">Alt+H — keyboard and dot-command reference</p>
+      <p data-testid="trust-note" className="-mt-5 text-xs text-(--dim)">
+        Your work stays in this browser. Export to keep a copy.
+      </p>
+      <p className="mt-1 text-xs text-(--dim)">Alt+H — keyboard and dot-command reference</p>
       <p className="mb-8 text-[10px] tracking-widest text-(--dim)">
         SOME SOFTWARE HIDES A GAME. FIND THE 80s EASTER EGG.
       </p>
