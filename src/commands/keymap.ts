@@ -218,9 +218,9 @@ export const KEYMAP: readonly KeyBinding[] = [
   defineBinding('redo', 'classic', 'format', 'Redo', ['ctrl+q', 'u']),
   defineBinding('redo', 'compatible', 'format', 'Redo (compatible)', ['alt+q', 'u']),
 
-  // Find / replace
-  defineBinding('find', 'both', 'find', 'Find', ['ctrl+q', 'f']),
-  defineBinding('replace', 'both', 'find', 'Find and replace', ['ctrl+q', 'a']),
+  // Find / replace (P1)
+  defineBinding('find', 'both', 'find', 'Find', ['ctrl+q', 'f'], 'p1'),
+  defineBinding('replace', 'both', 'find', 'Find and replace', ['ctrl+q', 'a'], 'p1'),
   defineBinding('repeatFind', 'classic', 'find', 'Repeat last find', ['ctrl+l'], 'p1'),
   defineBinding(
     'repeatFind',

@@ -10,6 +10,13 @@ export const blockField = StateField.define<BlockSnapshot | null>({
   create: () => null,
   update(value, transaction) {
     let next = value;
+    if (next && transaction.docChanged) {
+      next = {
+        ...next,
+        begin: Math.min(transaction.newDoc.length, transaction.changes.mapPos(next.begin, -1)),
+        end: Math.min(transaction.newDoc.length, transaction.changes.mapPos(next.end, 1)),
+      };
+    }
     for (const effect of transaction.effects) {
       if (effect.is(setBlockEffect)) next = effect.value;
     }

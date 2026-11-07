@@ -1,10 +1,5 @@
-import { lineAt } from '../../utils/text';
-import {
-  parseDocument,
-  resolveAiTarget,
-  resolveGhostInsertion,
-  type ParsedDot,
-} from '../dot-parser';
+import { resolveAiTarget, resolveGhostInsertion } from '../dot-parser';
+import { directiveAtCursor } from '../directives';
 import { NOOP, type CommandRegistry } from '../registry';
 
 export interface AiRunPayload {
@@ -18,16 +13,8 @@ export interface AiRunPayload {
   words?: number;
 }
 
-function directiveNear(text: string, cursor: number): ParsedDot | undefined {
-  const line = lineAt(text, cursor);
-  const { dots } = parseDocument(text);
-  return dots
-    .filter(
-      (dot) =>
-        (dot.kind === 'ai' || dot.kind === 'ghost') &&
-        (dot.line === line.number || dot.line === line.number - 1),
-    )
-    .sort((a, b) => b.line - a.line)[0];
+function directiveNear(text: string, cursor: number) {
+  return directiveAtCursor(text, cursor);
 }
 
 export function registerAiHandlers(registry: CommandRegistry): void {

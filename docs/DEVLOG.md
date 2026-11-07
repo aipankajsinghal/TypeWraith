@@ -42,6 +42,16 @@
 - Property test found that an empty replacement over an empty range is a no-op; the test now distinguishes that from a failed undo.
 - Open: real model verification and spending caps need a Cloudflare account.
 
+## 2026-11-07 — Run control and review fixes
+
+- Added a persistent directive run bar: it shows the active directive, its target, a **Run directive** button, and the next step every time. It keeps working after the first run instead of disappearing.
+- Block markers now map through document changes. The block field maps begin/end positions through `transaction.changes`, so inserts or deletes above a marked block no longer drift the highlight or block operations.
+- Find and replace are tagged P1 and now report a notice instead of silently doing nothing.
+- Worker validation separates a missing instruction, missing text, and text over 8,000 characters, so a long `.ghost` target no longer reads as a missing field.
+- `.cp` is now conditional against a 55-line page budget instead of an unconditional break.
+- Dot-line dimming only parses visible lines, and the outline rebuild is debounced while it is open.
+- Renamed the `document` prop in `Editor` to avoid shadowing the global.
+
 ## 2026-11-06 — M2 storage and M6 polish
 
 - Dexie schema, documents, drafts, snapshots, preferences, recovery, persistent storage request.

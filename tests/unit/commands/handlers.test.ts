@@ -35,6 +35,13 @@ describe('default handlers', () => {
     registry = registerDefaultHandlers(new CommandRegistry());
   });
 
+  it('reports find and replace as P1 notices instead of doing nothing', async () => {
+    const find = await registry.run('find', context());
+    expect(find).toMatchObject({ kind: 'effect', effect: 'notice' });
+    const replace = await registry.run('replace', context());
+    expect(replace).toMatchObject({ kind: 'effect', effect: 'notice' });
+  });
+
   async function run(id: string, ctx: CommandContext): Promise<CommandIntent> {
     return registry.run(id, ctx);
   }

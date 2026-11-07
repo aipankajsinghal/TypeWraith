@@ -1,3 +1,5 @@
+/// <reference types="@cloudflare/workers-types" />
+
 export interface Env {
   AI?: {
     run(model: string, input: unknown): Promise<unknown>;

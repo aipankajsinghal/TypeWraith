@@ -1,5 +1,11 @@
-import { parseDocument, resolveAiTarget, resolveGhostInsertion } from './dot-parser';
-import { lineStartAt } from '../utils/text';
+import {
+  parseDocument,
+  parseLine,
+  resolveAiTarget,
+  resolveGhostInsertion,
+  type ParsedDot,
+} from './dot-parser';
+import { lineAt, lineStartAt } from '../utils/text';
 
 export interface DirectiveEntry {
   line: number;
@@ -7,6 +13,7 @@ export interface DirectiveEntry {
   label: string;
   target: string;
   from: number;
+  runnable: boolean;
 }
 
 function prosePreview(context: string): string {
@@ -19,35 +26,65 @@ function prosePreview(context: string): string {
   return paragraphs[paragraphs.length - 1] ?? 'Start of document';
 }
 
+function entryFor(text: string, dot: Extract<ParsedDot, { kind: 'ai' | 'ghost' }>): DirectiveEntry {
+  const from = lineStartAt(text, dot.line);
+
+  if (dot.kind === 'ai') {
+    const target = resolveAiTarget(text, from);
+    return {
+      line: dot.line,
+      command: '.ai',
+      label: dot.instruction,
+      target: target?.text ?? 'No following paragraph',
+      from,
+      runnable: target !== null,
+    };
+  }
+
+  const insertion = resolveGhostInsertion(text, dot.line);
+  return {
+    line: dot.line,
+    command: '.ghost',
+    label: `continue ${dot.words} words`,
+    target: prosePreview(insertion.context),
+    from,
+    runnable: true,
+  };
+}
+
 /** Lists the AI directives in document order for the outline panel. */
 export function listDirectives(text: string): DirectiveEntry[] {
   const { dots } = parseDocument(text);
   const entries: DirectiveEntry[] = [];
 
   for (const dot of dots) {
-    if (dot.kind !== 'ai' && dot.kind !== 'ghost') continue;
-    const from = lineStartAt(text, dot.line);
-
-    if (dot.kind === 'ai') {
-      const target = resolveAiTarget(text, from);
-      entries.push({
-        line: dot.line,
-        command: '.ai',
-        label: dot.instruction,
-        target: target?.text ?? 'No following paragraph',
-        from,
-      });
-    } else {
-      const insertion = resolveGhostInsertion(text, dot.line);
-      entries.push({
-        line: dot.line,
-        command: '.ghost',
-        label: `continue ${dot.words} words`,
-        target: prosePreview(insertion.context),
-        from,
-      });
-    }
+    if (dot.kind === 'ai' || dot.kind === 'ghost') entries.push(entryFor(text, dot));
   }
 
   return entries;
+}
+
+/** The directive on the cursor line, or the nearest one above a blank line. */
+export function directiveAtCursor(
+  text: string,
+  cursor: number,
+): Extract<ParsedDot, { kind: 'ai' | 'ghost' }> | null {
+  let number = lineAt(text, cursor).number;
+  let first = true;
+
+  for (;;) {
+    const line = lineAt(text, lineStartAt(text, number));
+    const parsed = parseLine(line.text, line.number);
+    if (parsed?.kind === 'ai' || parsed?.kind === 'ghost') return parsed;
+    if (!first && line.text.trim() !== '') return null;
+    if (number <= 1) return null;
+    number -= 1;
+    first = false;
+  }
+}
+
+/** The directive entry for the caret, with its target preview. */
+export function directiveEntryAt(text: string, cursor: number): DirectiveEntry | null {
+  const dot = directiveAtCursor(text, cursor);
+  return dot ? entryFor(text, dot) : null;
 }

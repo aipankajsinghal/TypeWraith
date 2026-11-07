@@ -14,6 +14,7 @@ const GROUPS: readonly { id: CommandGroup; label: string }[] = [
   { id: 'block', label: 'Blocks' },
   { id: 'file', label: 'Files' },
   { id: 'format', label: 'Format' },
+  { id: 'find', label: 'Find (P1)' },
   { id: 'ai', label: 'AI' },
   { id: 'help', label: 'Help' },
 ];

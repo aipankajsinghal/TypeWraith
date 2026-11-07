@@ -45,12 +45,12 @@ Start a line with `.` and the editor offers the command list. After `.ai `, it o
 
 ## Running a directive
 
-Put the cursor on the directive line or in its target paragraph, then:
+Put the cursor on the directive line or in its target paragraph. A bar appears with the directive, its target, and a **Run directive** button. Click it, or use:
 
 - Compatible mode: `Alt+O`, then `A`
 - Classic mode: `^OA`
 
-The suggestion streams in as dim ghost text. Accept with `^KG` (Classic) or `Alt+K G` (Compatible); reject or cancel with `Esc`. Acceptance is one undoable transaction.
+The same bar always shows the next step: run, wait for the stream, accept with `^KG`/`Alt+K G`, or reject with `Esc`. It is not a one-time onboarding hint. Acceptance is one undoable transaction.
 
 ## Target resolution
 
@@ -74,7 +74,7 @@ For `.ghost`:
 - `.he <text>` and `.fo <text>` become the running header and footer. `#` is replaced with the page number.
 - `.lm <n>` and `.rm <n>` add left and right margins in character units.
 - `.pa` starts a new page.
-- `.cp <n>` is treated as a page break in the MVP; the conditional line-count rule is not simulated.
+- `.cp <n>` is conditional. The preview uses a 55-line page budget and breaks only when fewer than `n` lines remain.
 - `.he`, `.fo`, `.lm`, and `.rm` apply to the whole document in the current implementation.
 
 ## Export

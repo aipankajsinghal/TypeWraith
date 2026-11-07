@@ -17,6 +17,7 @@ Built for **Kiroween 2026**.
 - WordStar-style diamond navigation, word motion, block operations, and one-step undo.
 - A pure TypeScript command engine with Classic and Compatible keyboard modes.
 - Dot commands: `.ai tighten`, `.ai tone formal`, `.ai translate`, `.ai proofread`, `.ai summarize`, `.ghost [n]`, plus `.pa`, `.he`, `.fo`, `.lm`, `.rm`, `.cp`.
+- A visible **Run directive** bar with a persistent next-step hint, plus `Alt+O A`.
 - Ghost text as decorations: never inserted until accepted, and acceptance is one undoable transaction.
 - IndexedDB persistence with recovery drafts and five retained snapshots.
 - Smart typography: `--`, `...`, and straight quotes become em dashes, ellipses, and curly quotes as you type. Dot-command lines are left untouched.

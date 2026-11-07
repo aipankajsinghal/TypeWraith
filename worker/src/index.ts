@@ -8,6 +8,7 @@ import { encodeSse, sseResponse } from './sse';
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_TEXT_CHARS = 8_000;
+const MAX_INSTRUCTION_CHARS = 500;
 const DEFAULT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 interface AiBody {
@@ -126,9 +127,36 @@ export default {
       return json({ error: { code: 'invalid_json', message: 'Body must be JSON.' } }, 400, cors);
     }
 
-    if (!isText(body.text) || !isText(body.instruction)) {
+    if (typeof body.instruction !== 'string' || body.instruction.trim() === '') {
       return json(
-        { error: { code: 'invalid_request', message: 'instruction and text are required.' } },
+        { error: { code: 'invalid_request', message: 'instruction is required.' } },
+        400,
+        cors,
+      );
+    }
+    if (body.instruction.length > MAX_INSTRUCTION_CHARS) {
+      return json(
+        {
+          error: {
+            code: 'instruction_too_long',
+            message: `The instruction is ${body.instruction.length} characters; the limit is ${MAX_INSTRUCTION_CHARS}.`,
+          },
+        },
+        400,
+        cors,
+      );
+    }
+    if (typeof body.text !== 'string' || body.text.trim() === '') {
+      return json({ error: { code: 'invalid_request', message: 'text is required.' } }, 400, cors);
+    }
+    if (body.text.length > MAX_TEXT_CHARS) {
+      return json(
+        {
+          error: {
+            code: 'text_too_long',
+            message: `The target text is ${body.text.length} characters; the limit is ${MAX_TEXT_CHARS.toLocaleString('en-US')}.`,
+          },
+        },
         400,
         cors,
       );

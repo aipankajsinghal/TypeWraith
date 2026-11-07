@@ -69,6 +69,8 @@ describe('keymap', () => {
 
   it('marks find/replace, reflow, and help delay as P1', () => {
     const p1 = KEYMAP.filter((binding) => binding.priority === 'p1').map((binding) => binding.id);
+    expect(p1).toContain('find');
+    expect(p1).toContain('replace');
     expect(p1).toContain('reflow');
     expect(p1).toContain('repeatFind');
     expect(p1).toContain('helpDelay');

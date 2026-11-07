@@ -5,18 +5,28 @@ import {
   type EditorView,
   type ViewUpdate,
 } from '@codemirror/view';
-import { parseDocument } from '../../commands/dot-parser';
+import { parseLine } from '../../commands/dot-parser';
 
 const dotLine = Decoration.line({ class: 'cm-dot-line' });
 
+/** Dims recognized dot lines in the viewport, without reparsing the whole document. */
 function build(view: EditorView): DecorationSet {
-  const { dots } = parseDocument(view.state.doc.toString());
-  const ranges = dots
-    .filter((dot) => dot.kind !== 'unknown')
-    .map((dot) => {
-      const number = Math.min(Math.max(1, dot.line), view.state.doc.lines);
-      return dotLine.range(view.state.doc.line(number).from);
-    });
+  const ranges = [];
+  const seen = new Set<number>();
+
+  for (const visible of view.visibleRanges) {
+    const first = view.state.doc.lineAt(visible.from).number;
+    const last = view.state.doc.lineAt(Math.min(visible.to, view.state.doc.length)).number;
+
+    for (let number = first; number <= last; number += 1) {
+      if (seen.has(number)) continue;
+      seen.add(number);
+      const line = view.state.doc.line(number);
+      const dot = parseLine(line.text, number);
+      if (dot && dot.kind !== 'unknown') ranges.push(dotLine.range(line.from));
+    }
+  }
+
   return Decoration.set(ranges);
 }
 
@@ -29,7 +39,7 @@ export const dotLineDimming = ViewPlugin.fromClass(
     }
 
     update(update: ViewUpdate) {
-      if (update.docChanged) {
+      if (update.docChanged || update.viewportChanged) {
         this.decorations = build(update.view);
       }
     }

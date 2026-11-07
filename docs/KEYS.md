@@ -61,8 +61,8 @@ intact; overwrite toggles with the Insert key only.
 
 | Keys | Command | Notes |
 |------|---------|-------|
-| ^Q → F | Find | P0 |
-| ^Q → A | Find and replace | P0 |
+| ^Q → F | Find | P1 |
+| ^Q → A | Find and replace | P1 |
 | Alt+L | Repeat last find (compatible) | P1 |
 
 ### format
@@ -141,8 +141,8 @@ intact; overwrite toggles with the Insert key only.
 
 | Keys | Command | Notes |
 |------|---------|-------|
-| ^Q → F | Find | P0 |
-| ^Q → A | Find and replace | P0 |
+| ^Q → F | Find | P1 |
+| ^Q → A | Find and replace | P1 |
 | ^L | Repeat last find | P1 |
 
 ### format

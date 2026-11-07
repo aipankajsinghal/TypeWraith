@@ -20,9 +20,12 @@ describe('print layout (FR-008, FR-018)', () => {
     expect(document.pages[1]?.blocks).toEqual([{ kind: 'paragraph', text: 'Second paragraph.' }]);
   });
 
-  it('treats .cp as a page break for the print preview', () => {
-    const document = buildPrintDocument('One.\n.cp 3\nTwo.');
-    expect(document.pages).toHaveLength(2);
+  it('treats .cp as conditional on the lines left on the page', () => {
+    expect(buildPrintDocument('One.\n.cp 3\nTwo.').pages).toHaveLength(1);
+    expect(buildPrintDocument('One.\n.cp 60\nTwo.').pages).toHaveLength(2);
+
+    const nearFull = `${Array.from({ length: 54 }, (_, index) => `Line ${index}`).join('\n')}\n.cp 3\nLast.`;
+    expect(buildPrintDocument(nearFull).pages).toHaveLength(2);
   });
 
   it('renders escaped HTML with page furniture', () => {

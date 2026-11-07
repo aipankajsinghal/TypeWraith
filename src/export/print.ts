@@ -2,6 +2,7 @@ import { parseLine } from '../commands/dot-parser';
 import { parseInline, parsePreview, type InlineToken, type PreviewBlock } from './preview';
 
 const PAGE_BREAK = '\u0000';
+const PAGE_CAPACITY_LINES = 55;
 
 export interface PrintSettings {
   header: string;
@@ -37,6 +38,7 @@ export function buildPrintDocument(text: string): PrintDocument {
   const lines = text.split('\n');
   const content: string[] = [];
   const settings: PrintSettings = { header: '', footer: '', marginLeft: 0, marginRight: 0 };
+  let linesOnPage = 0;
 
   for (const line of lines) {
     const dot = parseLine(line, 0);
@@ -57,12 +59,21 @@ export function buildPrintDocument(text: string): PrintDocument {
         settings.marginRight = clampMargin(Number(dot.param));
         continue;
       }
-      if (dot.name === 'pa' || dot.name === 'cp') {
+      if (dot.name === 'pa') {
         content.push(PAGE_BREAK);
+        linesOnPage = 0;
+        continue;
+      }
+      if (dot.name === 'cp') {
+        if (PAGE_CAPACITY_LINES - linesOnPage < Number(dot.param)) {
+          content.push(PAGE_BREAK);
+          linesOnPage = 0;
+        }
         continue;
       }
     }
     content.push(line);
+    linesOnPage += 1;
   }
 
   const segments = content

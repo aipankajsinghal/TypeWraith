@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listDirectives } from '../../../src/commands/directives';
+import { listDirectives, directiveEntryAt } from '../../../src/commands/directives';
 
 describe('directive outline (FR-006)', () => {
   it('lists AI and ghost directives in document order', () => {
@@ -31,5 +31,18 @@ describe('directive outline (FR-006)', () => {
   it('uses the start-of-document label when a ghost has no prose yet', () => {
     const entries = listDirectives('.ghost 20\n');
     expect(entries[0]?.target).toBe('Start of document');
+  });
+
+  it('finds the directive on the caret line or above a blank line', () => {
+    const text = '.ai tighten\nOld paragraph.\n\nTail.';
+    expect(directiveEntryAt(text, 0)).toMatchObject({ line: 1, command: '.ai' });
+    expect(directiveEntryAt(text, text.indexOf('Old'))).toMatchObject({ line: 1, command: '.ai' });
+    expect(directiveEntryAt(text, text.indexOf('Tail'))).toBeNull();
+
+    const spaced = '.ai tighten\n\nOld paragraph.';
+    expect(directiveEntryAt(spaced, spaced.indexOf('Old'))).toMatchObject({
+      line: 1,
+      command: '.ai',
+    });
   });
 });

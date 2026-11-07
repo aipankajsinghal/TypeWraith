@@ -4,6 +4,7 @@ import { registerBlockHandlers } from './block';
 import { registerCursorHandlers } from './cursor';
 import { registerDeleteHandlers } from './delete';
 import { registerFileHandlers } from './file';
+import { registerFindHandlers } from './find';
 import { registerHelpHandlers } from './help';
 import { registerHistoryHandlers } from './history';
 import { registerOutlineHandlers } from './outline';
@@ -19,5 +20,6 @@ export function registerDefaultHandlers(registry: CommandRegistry): CommandRegis
   registerAiHandlers(registry);
   registerHelpHandlers(registry);
   registerOutlineHandlers(registry);
+  registerFindHandlers(registry);
   return registry;
 }
