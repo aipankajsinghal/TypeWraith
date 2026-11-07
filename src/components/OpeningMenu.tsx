@@ -85,7 +85,10 @@ export default function OpeningMenu({
         ) : null}
       </ul>
 
-      <p className="-mt-5 mb-8 text-xs text-(--dim)">Alt+H — keyboard and dot-command reference</p>
+      <p className="-mt-5 text-xs text-(--dim)">Alt+H — keyboard and dot-command reference</p>
+      <p className="mb-8 text-[10px] tracking-widest text-(--dim)">
+        SOME SOFTWARE HIDES A GAME. FIND THE 80s EASTER EGG.
+      </p>
 
       <div className="flex flex-wrap gap-6 text-xs text-(--dim)">
         <div className="flex items-center gap-2">

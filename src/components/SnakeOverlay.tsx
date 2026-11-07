@@ -21,6 +21,21 @@ const KEY_DIRECTIONS: Record<string, Direction> = {
 
 export default function SnakeOverlay({ onClose }: SnakeOverlayProps) {
   const [game, setGame] = useState<SnakeGame>(() => createSnakeGame());
+  const [firstDiscovery, setFirstDiscovery] = useState(() => {
+    try {
+      if (window.localStorage.getItem('typewraith.snake-found') === '1') return false;
+      window.localStorage.setItem('typewraith.snake-found', '1');
+      return true;
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    if (!firstDiscovery) return;
+    const timer = setTimeout(() => setFirstDiscovery(false), 5000);
+    return () => clearTimeout(timer);
+  }, [firstDiscovery]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -69,6 +84,14 @@ export default function SnakeOverlay({ onClose }: SnakeOverlayProps) {
       aria-label="Break: Snake"
     >
       <div className="border border-(--fg) bg-(--bg) p-4 shadow-[0_0_30px_color-mix(in_srgb,var(--fg)_35%,transparent)]">
+        {firstDiscovery ? (
+          <div
+            data-testid="easter-egg-toast"
+            className="mb-2 animate-pulse border border-(--accent) px-2 py-1 text-center text-[10px] tracking-widest text-(--accent)"
+          >
+            EASTER EGG UNLOCKED · SOME SOFTWARE REFUSES TO DIE
+          </div>
+        ) : null}
         <div className="mb-2 flex items-center justify-between text-xs tracking-widest">
           <span className="text-(--fg)">BREAK // SNAKE</span>
           <span data-testid="snake-score" className="text-(--accent)">

@@ -21,4 +21,7 @@ test('opening menu points at the help overlay', async ({ page }) => {
   await expect(page.getByTestId('opening-menu')).toContainText(
     'Alt+H — keyboard and dot-command reference',
   );
+  await expect(page.getByTestId('opening-menu')).toContainText(
+    'SOME SOFTWARE HIDES A GAME. FIND THE 80s EASTER EGG.',
+  );
 });

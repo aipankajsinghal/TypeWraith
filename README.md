@@ -16,6 +16,7 @@ Built for **Kiroween 2026**.
 
 - WordStar-style diamond navigation, word motion, block operations, and one-step undo.
 - A boot screen with the generated diamond and core shortcuts, and an `Alt+H` help pointer on the opening menu.
+- A hidden 80s easter egg; the opening menu gives a small nudge.
 - A pure TypeScript command engine with Classic and Compatible keyboard modes.
 - Dot commands: `.ai tighten`, `.ai tone formal`, `.ai translate`, `.ai proofread`, `.ai summarize`, `.ghost [n]`, plus `.pa`, `.he`, `.fo`, `.lm`, `.rm`, `.cp`.
 - A visible **Run directive** bar with a persistent next-step hint, plus `Alt+O A`.
