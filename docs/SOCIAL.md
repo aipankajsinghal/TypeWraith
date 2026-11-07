@@ -10,14 +10,14 @@ Replace the placeholders with the public repo and video URLs before posting. All
 >
 > React + CodeMirror + Cloudflare Workers AI, built spec-first with Kiro.
 >
-> Live: https://typewraith.techadmin-e9e.workers.dev
+> Live: https://typewraith.championsprep.fyi
 > #KiroweenHackathon26
 
 ## X / Twitter (short)
 
 > Dot commands, ghost text, and one-undo AI edits. The prompt lives in the document.
 >
-> TypeWraith is live: https://typewraith.techadmin-e9e.workers.dev
+> TypeWraith is live: https://typewraith.championsprep.fyi
 > Built with Kiro for #KiroweenHackathon26
 
 ## LinkedIn
@@ -28,7 +28,7 @@ Replace the placeholders with the public repo and video URLs before posting. All
 >
 > The stack is React, CodeMirror 6, TypeScript, IndexedDB, and a Cloudflare Worker with Workers AI. Kiro handled the spec workflow, steering files, hooks, skills, a reviewer agent, and property-based tests.
 >
-> Live app: https://typewraith.techadmin-e9e.workers.dev
+> Live app: https://typewraith.championsprep.fyi
 > Source: <!-- REPO_URL -->
 > Demo: <!-- VIDEO_URL -->
 >
@@ -40,4 +40,4 @@ Replace the placeholders with the public repo and video URLs before posting. All
 2. Ghost text never edits the document. Accept is one undoable transaction; reject is Esc. A before/after diff shows the change first.
 3. The old dot commands still work: `.he`, `.fo`, `.lm`, `.rm`, `.pa` drive a real print/PDF preview.
 4. Built spec-first with Kiro: requirements, design, per-milestone tasks, hooks, skills, a reviewer agent, and property-based tests.
-5. Live: https://typewraith.techadmin-e9e.workers.dev
+5. Live: https://typewraith.championsprep.fyi

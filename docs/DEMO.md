@@ -4,7 +4,7 @@ Target: 3:00 with 20 seconds of slack. Rehearse twice before recording. Full che
 
 ## Pre-flight
 
-- Open https://typewraith.techadmin-e9e.workers.dev in a private window and complete one real AI request.
+- Open https://typewraith.championsprep.fyi in a private window and complete one real AI request.
 - Demo document ready: a verbose paragraph with `.ai tighten`, and a closing `.ghost 60`.
 - Green theme; browser zoom 100%; notifications off.
 - Know the mock fallback, but do not use it on camera unless the Worker is down.

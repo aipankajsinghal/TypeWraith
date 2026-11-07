@@ -66,7 +66,7 @@ The pure-module rule was the most valuable constraint. `src/commands/`, `src/ai/
 
 ## Try it
 
-- Live: https://typewraith.techadmin-e9e.workers.dev
+- Live: https://typewraith.championsprep.fyi
 - Source: <!-- REPO_URL -->
 - Demo video: <!-- VIDEO_URL -->
 - Kiro write-up: https://github.com/<!-- REPO_PATH -->/blob/main/docs/KIRO_USAGE.md

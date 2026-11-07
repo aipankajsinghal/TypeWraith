@@ -90,4 +90,4 @@ As of this write-up: 142 unit/property tests and 42 Playwright tests pass.
 
 ## 9. What Kiro did not do
 
-Kiro did not set Cloudflare spending caps or harden real provider error mapping (`T-M4-16`, `T-M4-18`). The app is deployed at https://typewraith.techadmin-e9e.workers.dev and a real Workers AI request was verified end to end. The AI gateway is also covered by a mocked SSE contract in E2E and a mock provider in the Worker.
+Kiro did not set Cloudflare spending caps or harden real provider error mapping (`T-M4-16`, `T-M4-18`). The app is deployed at https://typewraith.championsprep.fyi and a real Workers AI request was verified end to end. The AI gateway is also covered by a mocked SSE contract in E2E and a mock provider in the Worker.

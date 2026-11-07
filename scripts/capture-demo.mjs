@@ -1,7 +1,7 @@
 import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
-const base = process.env['BASE_URL'] ?? 'https://typewraith.techadmin-e9e.workers.dev';
+const base = process.env['BASE_URL'] ?? 'https://typewraith.championsprep.fyi';
 const out = 'docs/screenshots';
 await mkdir(out, { recursive: true });
 await mkdir('docs/.video', { recursive: true });
