@@ -10,11 +10,12 @@ Built for **Kiroween 2026**.
 
 ![TypeWraith editor with the directive outline and a ghost diff](docs/screenshots/hero.png)
 
-[Demo GIF](docs/screenshots/demo.gif) · [Print preview](docs/screenshots/print.png) · [Help](docs/screenshots/help.png) · [Source/rendered preview](docs/screenshots/preview.png)
+[Demo GIF](docs/screenshots/demo.gif) · [Boot](docs/screenshots/boot.png) · [Print preview](docs/screenshots/print.png) · [Help](docs/screenshots/help.png) · [Source/rendered preview](docs/screenshots/preview.png)
 
 ## Features
 
 - WordStar-style diamond navigation, word motion, block operations, and one-step undo.
+- A boot screen with the generated diamond and core shortcuts, and an `Alt+H` help pointer on the opening menu.
 - A pure TypeScript command engine with Classic and Compatible keyboard modes.
 - Dot commands: `.ai tighten`, `.ai tone formal`, `.ai translate`, `.ai proofread`, `.ai summarize`, `.ghost [n]`, plus `.pa`, `.he`, `.fo`, `.lm`, `.rm`, `.cp`.
 - A visible **Run directive** bar with a persistent next-step hint, plus `Alt+O A`.

@@ -1,6 +1,7 @@
 import type { CommandRegistry } from '../registry';
 import { registerAiHandlers } from './ai';
 import { registerBlockHandlers } from './block';
+import { registerBreakCommand } from './break';
 import { registerCursorHandlers } from './cursor';
 import { registerDeleteHandlers } from './delete';
 import { registerFileHandlers } from './file';
@@ -11,6 +12,7 @@ import { registerOutlineHandlers } from './outline';
 import { registerPreferenceHandlers } from './preferences';
 
 export function registerDefaultHandlers(registry: CommandRegistry): CommandRegistry {
+  registerBreakCommand();
   registerCursorHandlers(registry);
   registerDeleteHandlers(registry);
   registerBlockHandlers(registry);

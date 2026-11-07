@@ -1,4 +1,4 @@
-import { resolveAiTarget, resolveGhostInsertion } from '../dot-parser';
+import { dotHandler, resolveAiTarget, resolveGhostInsertion } from '../dot-parser';
 import { directiveAtCursor } from '../directives';
 import { NOOP, type CommandRegistry } from '../registry';
 
@@ -21,6 +21,11 @@ export function registerAiHandlers(registry: CommandRegistry): void {
   registry.register('aiRun', (context) => {
     const directive = directiveNear(context.doc.text, context.selection.from);
     if (!directive) return NOOP;
+
+    if (directive.kind === 'custom') {
+      const handler = dotHandler(directive.name);
+      return handler ? (handler(directive) ?? NOOP) : NOOP;
+    }
 
     if (directive.kind === 'ai') {
       const target = resolveAiTarget(context.doc.text, context.selection.from, {

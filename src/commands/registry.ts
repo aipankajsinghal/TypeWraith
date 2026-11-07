@@ -64,6 +64,7 @@ export type CommandIntent =
         | 'help'
         | 'outline-toggle'
         | 'notice'
+        | 'break'
         | 'undo'
         | 'redo';
       payload?: unknown;

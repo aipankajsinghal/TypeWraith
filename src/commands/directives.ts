@@ -68,14 +68,16 @@ export function listDirectives(text: string): DirectiveEntry[] {
 export function directiveAtCursor(
   text: string,
   cursor: number,
-): Extract<ParsedDot, { kind: 'ai' | 'ghost' }> | null {
+): Extract<ParsedDot, { kind: 'ai' | 'ghost' | 'custom' }> | null {
   let number = lineAt(text, cursor).number;
   let first = true;
 
   for (;;) {
     const line = lineAt(text, lineStartAt(text, number));
     const parsed = parseLine(line.text, line.number);
-    if (parsed?.kind === 'ai' || parsed?.kind === 'ghost') return parsed;
+    if (parsed?.kind === 'ai' || parsed?.kind === 'ghost' || parsed?.kind === 'custom') {
+      return parsed;
+    }
     if (!first && line.text.trim() !== '') return null;
     if (number <= 1) return null;
     number -= 1;
@@ -86,5 +88,6 @@ export function directiveAtCursor(
 /** The directive entry for the caret, with its target preview. */
 export function directiveEntryAt(text: string, cursor: number): DirectiveEntry | null {
   const dot = directiveAtCursor(text, cursor);
-  return dot ? entryFor(text, dot) : null;
+  if (!dot || dot.kind === 'custom') return null;
+  return entryFor(text, dot);
 }

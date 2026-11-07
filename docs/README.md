@@ -6,8 +6,8 @@ TypeWraith is a keyboard-only writing tool where dot commands drive an LLM. It i
 
 ![Editor with ghost diff and directive outline](screenshots/hero.png)
 
-- **Boot:** the tagline and a skip key.
-- **Opening menu:** document list, new, import `.txt`/`.md`, delete, keyboard mode, theme.
+- **Boot:** the tagline, a generated diamond-and-shortcuts legend, and a skip key.
+- **Opening menu:** document list, new, import `.txt`/`.md`, delete, keyboard mode, theme, and an `Alt+H` help pointer.
 - **Editor:** status line, export bar, run bar, CodeMirror text area, prefix menu, ghost text, word-level suggestion diff, and source/rendered preview.
 - **Help:** `Alt+H` opens the keyboard and dot-command reference, generated from the keymap.
 - **Outline:** `Alt+O L` lists the AI directives, their targets, and jumps to them.

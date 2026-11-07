@@ -32,6 +32,7 @@ import HelpOverlay from './HelpOverlay';
 import PrefixMenu, { type PrefixMenuOption } from './PrefixMenu';
 import PreviewModal from './PreviewModal';
 import PrintPreview from './PrintPreview';
+import SnakeOverlay from './SnakeOverlay';
 import StatusBar from './StatusBar';
 
 export interface EditorProps {
@@ -81,6 +82,7 @@ export default function Editor({
   const [previewText, setPreviewText] = useState<string | null>(null);
   const [printText, setPrintText] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [snakeOpen, setSnakeOpen] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [outlineText, setOutlineText] = useState(docRecord.content);
   const outlineOpenRef = useRef(false);
@@ -372,6 +374,8 @@ export default function Editor({
           toggleOutline();
         } else if (effect === 'notice') {
           setMessage(typeof payload === 'string' ? payload : String(payload));
+        } else if (effect === 'break') {
+          setSnakeOpen(true);
         }
       },
     };
@@ -509,6 +513,7 @@ export default function Editor({
       {helpOpen ? (
         <HelpOverlay mode={prefs.keyboardMode} onClose={() => setHelpOpen(false)} />
       ) : null}
+      {snakeOpen ? <SnakeOverlay onClose={() => setSnakeOpen(false)} /> : null}
     </div>
   );
 }

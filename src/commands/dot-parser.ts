@@ -1,4 +1,5 @@
 import { lineAt, lineEndAt, lineStartAt } from '../utils/text';
+import type { CommandIntent } from './registry';
 
 export type ClassicDotName = 'pa' | 'he' | 'fo' | 'lm' | 'rm' | 'cp';
 
@@ -20,7 +21,7 @@ export interface GhostInsertion {
   context: string;
 }
 
-export type DotHandler = (dot: Extract<ParsedDot, { kind: 'custom' }>) => void;
+export type DotHandler = (dot: Extract<ParsedDot, { kind: 'custom' }>) => CommandIntent | void;
 
 const CLASSIC = new Set<ClassicDotName>(['pa', 'he', 'fo', 'lm', 'rm', 'cp']);
 const DOT_LINE = /^\.([A-Za-z][A-Za-z0-9]*)(?:[ \t]+(.*))?$/;

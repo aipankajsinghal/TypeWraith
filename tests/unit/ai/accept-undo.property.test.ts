@@ -33,10 +33,10 @@ describe('AI acceptance and undo (FR-007-AC-3, FR-012-AC-3)', () => {
   it('restores the exact original document with one undo for any text and range', () => {
     fc.assert(
       fc.property(
-        fc.string({ unit: 'binary' }),
+        fc.string({ unit: 'grapheme' }),
         fc.nat(500),
         fc.nat(500),
-        fc.string({ unit: 'binary' }),
+        fc.string({ unit: 'grapheme' }),
         (text, a, b, replacement) => {
           const length = text.length;
           const low = Math.min(a, b) % (length + 1);

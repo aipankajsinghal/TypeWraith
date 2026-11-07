@@ -85,6 +85,8 @@ export default function OpeningMenu({
         ) : null}
       </ul>
 
+      <p className="-mt-5 mb-8 text-xs text-(--dim)">Alt+H — keyboard and dot-command reference</p>
+
       <div className="flex flex-wrap gap-6 text-xs text-(--dim)">
         <div className="flex items-center gap-2">
           <span>Keyboard:</span>
