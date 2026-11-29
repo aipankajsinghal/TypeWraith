@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Preferences } from './commands/registry';
 import BootScreen from './components/BootScreen';
+import HelpOverlay from './components/HelpOverlay';
 import OpeningMenu from './components/OpeningMenu';
 import { useStorage } from './hooks/useStorage';
 import { clearDraft } from './storage/autosave';
@@ -20,10 +21,23 @@ export default function App() {
   const [active, setActive] = useState<DocumentRecord | null>(null);
   const activeRef = useRef<DocumentRecord | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [menuHelpOpen, setMenuHelpOpen] = useState(false);
 
   useEffect(() => {
     activeRef.current = active;
   }, [active]);
+
+  useEffect(() => {
+    if (screen !== 'menu') return;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.altKey && event.key.toLowerCase() === 'h') {
+        event.preventDefault();
+        setMenuHelpOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [screen]);
 
   useEffect(() => {
     document.documentElement.dataset['theme'] = preferences.theme;
@@ -33,6 +47,7 @@ export default function App() {
 
   const goToMenu = useCallback(() => {
     setActive(null);
+    setMenuHelpOpen(false);
     setScreen('menu');
   }, []);
 
@@ -177,6 +192,10 @@ export default function App() {
           onBackup={() => void downloadBackup()}
           onImportBackup={(file) => void importBackup(file)}
         />
+      ) : null}
+
+      {screen === 'menu' && menuHelpOpen ? (
+        <HelpOverlay mode={preferences.keyboardMode} onClose={() => setMenuHelpOpen(false)} />
       ) : null}
 
       {screen === 'editor' && active ? (

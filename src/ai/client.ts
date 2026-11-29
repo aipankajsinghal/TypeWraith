@@ -59,4 +59,8 @@ export async function streamAi(request: AiRequest, options: StreamAiOptions): Pr
       }
     }
   }
+
+  // A dropped connection looks like a normal end of stream; never treat a
+  // truncated answer as a complete suggestion.
+  throw new Error('The AI stream ended before it finished.');
 }

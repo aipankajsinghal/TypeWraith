@@ -64,25 +64,39 @@ export function listDirectives(text: string): DirectiveEntry[] {
   return entries;
 }
 
-/** The directive on the cursor line, or the nearest one above a blank line. */
+/** The directive on the cursor line, or the one that owns the caret's paragraph. */
 export function directiveAtCursor(
   text: string,
   cursor: number,
 ): Extract<ParsedDot, { kind: 'ai' | 'ghost' | 'custom' }> | null {
-  let number = lineAt(text, cursor).number;
-  let first = true;
+  const lines = text.split('\n');
+  const lineText = (number: number): string => lines[number - 1] ?? '';
+  const runnable = (number: number) => {
+    const parsed = parseLine(lineText(number), number);
+    return parsed?.kind === 'ai' || parsed?.kind === 'ghost' || parsed?.kind === 'custom'
+      ? parsed
+      : null;
+  };
 
-  for (;;) {
-    const line = lineAt(text, lineStartAt(text, number));
-    const parsed = parseLine(line.text, line.number);
-    if (parsed?.kind === 'ai' || parsed?.kind === 'ghost' || parsed?.kind === 'custom') {
-      return parsed;
-    }
-    if (!first && line.text.trim() !== '') return null;
-    if (number <= 1) return null;
-    number -= 1;
-    first = false;
+  const start = lineAt(text, cursor).number;
+  const onCursorLine = runnable(start);
+  if (onCursorLine) return onCursorLine;
+
+  // Walk to the first line of the paragraph holding the caret. A directive or a
+  // blank line marks the boundary, so a caret on any line of the target
+  // paragraph resolves to the same directive.
+  let first = start;
+  while (first > 1) {
+    const above = lineText(first - 1);
+    if (above.trim() === '' || parseLine(above, first - 1) !== null) break;
+    first -= 1;
   }
+
+  // The owning directive is the nearest dot line above the paragraph, across
+  // any run of blank lines.
+  let above = first - 1;
+  while (above >= 1 && lineText(above).trim() === '') above -= 1;
+  return above >= 1 ? runnable(above) : null;
 }
 
 /** The directive entry for the caret, with its target preview. */

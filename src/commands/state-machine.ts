@@ -4,6 +4,7 @@ import {
   formatCombo,
   isPrefix,
   PREFIX_DELAY_MS,
+  PREFIX_EXPIRY_MS,
   type KeyEventLike,
   type ResolvedBinding,
 } from './keymap';
@@ -46,29 +47,34 @@ export class KeySequenceMachine {
     const combo = comboFor(event);
 
     if (this.pendingState) {
-      if (combo === 'escape') {
+      // A prefix left hanging must not turn later prose into a command.
+      if (this.clock() - this.pendingState.startedAt > PREFIX_EXPIRY_MS) {
         this.pendingState = null;
-        return { kind: 'reset' };
-      }
+      } else {
+        if (combo === 'escape') {
+          this.pendingState = null;
+          return { kind: 'reset' };
+        }
 
-      const next = [...this.pendingState.combos, combo];
-      const exact = findBinding(this.bindings, next);
-      if (exact) {
+        const next = [...this.pendingState.combos, combo];
+        const exact = findBinding(this.bindings, next);
+        if (exact) {
+          this.pendingState = null;
+          return { kind: 'command', id: exact.id };
+        }
+
+        if (isPrefix(this.bindings, next)) {
+          this.pendingState = { ...this.pendingState, combos: next };
+          return {
+            kind: 'pending',
+            prefix: prefixLabel(this.pendingState.combos),
+            expiresAt: this.pendingState.startedAt + this.delayMs,
+          };
+        }
+
         this.pendingState = null;
-        return { kind: 'command', id: exact.id };
+        return { kind: 'cancelled' };
       }
-
-      if (isPrefix(this.bindings, next)) {
-        this.pendingState.combos = next;
-        return {
-          kind: 'pending',
-          prefix: prefixLabel(this.pendingState.combos),
-          expiresAt: this.pendingState.startedAt + this.delayMs,
-        };
-      }
-
-      this.pendingState = null;
-      return { kind: 'cancelled' };
     }
 
     const exact = findBinding(this.bindings, [combo]);
@@ -91,7 +97,16 @@ export class KeySequenceMachine {
 
   /** Call when the pending timer fires; returns the menu once per pending prefix. */
   tick(): MachineResult {
-    if (!this.pendingState || this.pendingState.menuShown) {
+    if (!this.pendingState) {
+      return { kind: 'none' };
+    }
+
+    if (this.clock() - this.pendingState.startedAt > PREFIX_EXPIRY_MS) {
+      this.pendingState = null;
+      return { kind: 'none' };
+    }
+
+    if (this.pendingState.menuShown) {
       return { kind: 'none' };
     }
 
@@ -99,7 +114,7 @@ export class KeySequenceMachine {
       return { kind: 'none' };
     }
 
-    this.pendingState.menuShown = true;
+    this.pendingState = { ...this.pendingState, menuShown: true };
     return { kind: 'menu', prefix: prefixLabel(this.pendingState.combos) };
   }
 

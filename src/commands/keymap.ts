@@ -28,6 +28,9 @@ export interface ResolvedBinding extends KeyBinding {
 }
 
 export const PREFIX_DELAY_MS = 600;
+// A pending prefix this stale is abandonware: the next key is ordinary typing,
+// not the second half of a sequence.
+export const PREFIX_EXPIRY_MS = 3_000;
 
 const MODIFIER_ORDER = ['ctrl', 'alt', 'shift'] as const;
 

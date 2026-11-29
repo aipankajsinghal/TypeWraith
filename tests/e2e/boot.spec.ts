@@ -25,3 +25,14 @@ test('opening menu points at the help overlay', async ({ page }) => {
     'SOME SOFTWARE HIDES A GAME. FIND THE 80s EASTER EGG.',
   );
 });
+
+test('Alt+H opens help from the opening menu as advertised', async ({ page }) => {
+  await openMenu(page);
+
+  await page.keyboard.press('Alt+h');
+  await expect(page.getByTestId('help-overlay')).toBeVisible();
+  await expect(page.getByTestId('help-overlay')).toContainText('KEYBOARD');
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('help-overlay')).toHaveCount(0);
+});

@@ -55,4 +55,15 @@ describe('streamAi', () => {
       }),
     ).rejects.toThrow('provider down');
   });
+
+  it('rejects a stream that ends without a done event', async () => {
+    const body = 'event: delta\ndata: {"text":"Half an ans"}\n\n';
+    await expect(
+      streamAi(REQUEST, {
+        endpoint: 'http://test',
+        fetchImpl: (async () => sseResponse(body)) as typeof fetch,
+        onDelta: () => {},
+      }),
+    ).rejects.toThrow('ended before it finished');
+  });
 });

@@ -78,4 +78,34 @@ test.describe('AI ghost text', () => {
     await page.keyboard.press('Control+u');
     await expect(page.locator('.cm-content')).not.toContainText('A tighter, clearer version.');
   });
+
+  test('runs again after a failed request instead of getting stuck', async ({ page }) => {
+    let calls = 0;
+    await page.route('**/v1/ai/stream', (route) => {
+      calls += 1;
+      if (calls === 1) {
+        return route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: { message: 'provider down' } }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        body: SSE,
+      });
+    });
+
+    await openNewDocument(page, '.ai tighten\nOld paragraph text.\n\n');
+    await page.keyboard.press('Alt+q');
+    await page.keyboard.press('r');
+
+    await runDirective(page);
+    await expect(page.getByTestId('status')).toContainText('provider down');
+
+    await runDirective(page);
+    await expect(page.getByTestId('status-ai')).toHaveText('AI ready');
+    await expect(page.locator('.cm-ghost-text')).toHaveText('A tighter, clearer version.');
+  });
 });

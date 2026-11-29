@@ -52,6 +52,19 @@ describe('GhostController (FR-007)', () => {
     expect(ghost.accept()).toBeNull();
   });
 
+  it('allows a retry after a failure (FR-007-AC-9)', () => {
+    const ghost = new GhostController();
+    ghost.begin(request({ requestId: 'r1' }));
+    ghost.fail('network down');
+
+    expect(ghost.begin(request({ requestId: 'r2' }))).toBe(true);
+    expect(ghost.snapshot).toMatchObject({ phase: 'requested', request: { requestId: 'r2' } });
+
+    ghost.append('fresh');
+    ghost.finish();
+    expect(ghost.accept()).toEqual({ request: request({ requestId: 'r2' }), text: 'fresh' });
+  });
+
   it('invalidates when the document version changes (FR-007-AC-8)', () => {
     const ghost = new GhostController();
     ghost.begin(request({ docChangeSeq: 4 }));

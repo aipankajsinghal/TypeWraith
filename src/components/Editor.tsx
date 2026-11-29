@@ -188,6 +188,28 @@ export default function Editor({
       }, DRAFT_DELAY_MS);
     };
 
+    // IndexedDB writes cannot be awaited while the page is being torn down, but
+    // starting one here is far better than losing the last few seconds of work.
+    const flushDraft = (): void => {
+      const view = viewRef.current;
+      if (!view || !dirtyRef.current) return;
+      if (draftTimer) {
+        clearTimeout(draftTimer);
+        draftTimer = null;
+      }
+      void saveDraft(docRecord.id, view.state.doc.toString(), committedRevRef.current).catch(
+        () => undefined,
+      );
+    };
+
+    const onPageHide = (): void => flushDraft();
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'hidden') flushDraft();
+    };
+
+    window.addEventListener('pagehide', onPageHide);
+    document.addEventListener('visibilitychange', onVisibility);
+
     const optionsFor = (combos: string[]): PrefixMenuOption[] => {
       const mode = prefsRef.current.keyboardMode;
       return resolveBindings(mode)
@@ -439,6 +461,8 @@ export default function Editor({
       if (draftTimer) clearTimeout(draftTimer);
       if (snapshotTimer) clearInterval(snapshotTimer);
       if (outlineTimer) clearTimeout(outlineTimer);
+      window.removeEventListener('pagehide', onPageHide);
+      document.removeEventListener('visibilitychange', onVisibility);
       runDirectiveRef.current = () => {};
       viewRef.current = null;
       handle.destroy();

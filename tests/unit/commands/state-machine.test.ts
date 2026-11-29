@@ -112,4 +112,36 @@ describe('KeySequenceMachine', () => {
     expect(createMachine().feed({ key: 'Shift', shiftKey: true })).toEqual({ kind: 'none' });
     expect(createMachine().feed({ key: 'Control', ctrlKey: true })).toEqual({ kind: 'none' });
   });
+
+  it('expires a stale prefix instead of eating the next keystroke (FR-009-AC-4)', () => {
+    let now = 1_000;
+    const machine = createMachine('classic', () => now);
+
+    expect(machine.feed({ key: 'o', ctrlKey: true })).toMatchObject({ kind: 'pending' });
+    now = 1_000 + 3_001;
+
+    expect(machine.feed({ key: 'a' })).toEqual({ kind: 'none' });
+    expect(machine.isPending()).toBe(false);
+    expect(machine.tick()).toEqual({ kind: 'none' });
+  });
+
+  it('keeps a fresh prefix working', () => {
+    let now = 1_000;
+    const machine = createMachine('classic', () => now);
+
+    machine.feed({ key: 'o', ctrlKey: true });
+    now = 1_000 + 3_000;
+    expect(machine.feed({ key: 'a' })).toEqual({ kind: 'command', id: 'aiRun' });
+  });
+
+  it('drops a stale prefix without reporting a menu', () => {
+    let now = 1_000;
+    const machine = createMachine('classic', () => now);
+
+    machine.feed({ key: 'k', ctrlKey: true });
+    now = 1_000 + 3_001;
+
+    expect(machine.tick()).toEqual({ kind: 'none' });
+    expect(machine.isPending()).toBe(false);
+  });
 });

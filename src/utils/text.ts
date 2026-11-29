@@ -1,3 +1,5 @@
+import { graphemeLength, graphemeOffset } from './unicode';
+
 export interface LineInfo {
   number: number;
   from: number;
@@ -11,7 +13,10 @@ export function clampPos(text: string, pos: number): number {
 
 export function lineAt(text: string, pos: number): LineInfo {
   const at = clampPos(text, pos);
-  const from = text.lastIndexOf('\n', Math.max(0, at - 1)) + 1;
+  // Handle position 0 explicitly: unlike `indexOf`, `lastIndexOf` treats a
+  // negative offset as 0, which would map position 0 to the second line in a
+  // document that starts with a newline.
+  const from = at === 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1;
   const nextBreak = text.indexOf('\n', at);
   const to = nextBreak === -1 ? text.length : nextBreak;
   const before = text.slice(0, from);
@@ -35,11 +40,10 @@ function lineStartByNumber(text: string, number: number): number {
 
 export function moveVertical(text: string, pos: number, delta: number): number {
   const current = lineAt(text, pos);
-  const column = clampPos(text, pos) - current.from;
-  const targetNumber = current.number + delta;
-  const start = lineStartByNumber(text, targetNumber);
+  const column = graphemeLength(text.slice(current.from, clampPos(text, pos)));
+  const start = lineStartByNumber(text, current.number + delta);
   const targetLine = lineAt(text, start);
-  return start + Math.min(column, targetLine.to - targetLine.from);
+  return start + graphemeOffset(targetLine.text, column);
 }
 
 export function moveWordLeft(text: string, pos: number): number {

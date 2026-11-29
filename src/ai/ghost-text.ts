@@ -45,7 +45,8 @@ export class GhostController {
   }
 
   begin(request: GhostRequest): boolean {
-    if (this.phase !== 'idle') return false;
+    // A failed request must not block the next one; retry starts from `error`.
+    if (this.phase !== 'idle' && this.phase !== 'error') return false;
     this.phase = 'requested';
     this.request = { ...request };
     this.text = '';

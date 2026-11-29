@@ -17,6 +17,17 @@ export function graphemeColumn(lineText: string, offset: number): number {
   return graphemeLength(lineText.slice(0, Math.max(0, offset))) + 1;
 }
 
+/** The UTF-16 offset reached after `column` grapheme clusters of `lineText`. */
+export function graphemeOffset(lineText: string, column: number): number {
+  const parts = graphemes(lineText);
+  const count = Math.max(0, Math.min(parts.length, column));
+  let offset = 0;
+  for (let index = 0; index < count; index += 1) {
+    offset += parts[index]?.length ?? 0;
+  }
+  return offset;
+}
+
 export function nextGraphemeEnd(text: string, pos: number): number {
   const at = Math.max(0, Math.min(text.length, pos));
   if (at >= text.length) return text.length;

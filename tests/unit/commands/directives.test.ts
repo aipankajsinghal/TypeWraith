@@ -45,4 +45,24 @@ describe('directive outline (FR-006)', () => {
       command: '.ai',
     });
   });
+
+  it('resolves the directive from any line of a multi-line target paragraph', () => {
+    const text = '.ai tighten\nline one of para\nline two of para\n';
+    const target = text.indexOf('line two');
+    expect(directiveEntryAt(text, target)).toMatchObject({ line: 1, command: '.ai' });
+
+    const twoParagraphs = '.ai tighten\nfirst para\n\nsecond para\n';
+    expect(directiveEntryAt(twoParagraphs, twoParagraphs.indexOf('second'))).toBeNull();
+  });
+
+  it('does not leak a directive into a paragraph separated by a blank line', () => {
+    const text = '.ai tighten\nfirst para\n\nsecond para\n';
+    expect(directiveEntryAt(text, text.indexOf('first'))).toMatchObject({ line: 1 });
+    expect(directiveEntryAt(text, text.indexOf('second'))).toBeNull();
+  });
+
+  it('ignores stale directives that belong to an earlier section', () => {
+    const text = '.ai tighten\nseparate body\n\n\n\nloose paragraph\n';
+    expect(directiveEntryAt(text, text.indexOf('loose'))).toBeNull();
+  });
 });
