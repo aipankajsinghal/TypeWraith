@@ -3,7 +3,8 @@
   "hooks": [
     {
       "name": "Inject repo status at session start",
-      "description": "Adds the current branch and working-tree status to the agent's context.",
+      "description": "Adds the current branch and working-tree status to the agent's context so a new session sees uncommitted work before it edits anything.",
+      "enabled": true,
       "trigger": "SessionStart",
       "action": {
         "type": "command",

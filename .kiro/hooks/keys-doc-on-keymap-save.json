@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Regenerate docs/KEYS.md when the keymap changes",
+      "description": "src/commands/keymap.ts is the only binding source. docs/KEYS.md, the boot legend and the help overlay are generated from it, so regenerate the reference whenever the keymap is saved.",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "src[\\\\/]commands[\\\\/]keymap\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm run docs:keys"
+      },
+      "timeout": 60
+    }
+  ]
+}

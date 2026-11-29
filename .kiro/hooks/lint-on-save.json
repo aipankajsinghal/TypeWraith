@@ -2,14 +2,14 @@
   "version": "v1",
   "hooks": [
     {
-      "name": "Lint and format changed TypeScript",
-      "description": "Runs the project autofix script after the agent saves a TS/TSX file. Enabled after M0 added the scripts.",
+      "name": "Lint and format the saved TypeScript file",
+      "description": "Runs ESLint --fix and Prettier on only the file the agent saved. The repo-wide lint:fix script is left for npm run verify.",
       "enabled": true,
       "trigger": "PostFileSave",
       "matcher": "\\.(ts|tsx)$",
       "action": {
         "type": "command",
-        "command": "npm run lint:fix"
+        "command": "npx eslint --fix --max-warnings 0 \"{{filePath}}\" && npx prettier --write \"{{filePath}}\""
       },
       "timeout": 120
     }

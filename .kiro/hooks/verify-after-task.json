@@ -3,7 +3,7 @@
   "hooks": [
     {
       "name": "Verify after spec task",
-      "description": "Runs typecheck, lint, and unit tests after a Kiro spec task completes. Enabled after M0 added the scripts.",
+      "description": "Runs typecheck, lint and unit/property tests after a Kiro spec task completes, so a task is only done when the whole project still passes.",
       "enabled": true,
       "trigger": "PostTaskExec",
       "action": {
