@@ -41,8 +41,6 @@ playwright-report/
 test-results/
 docs/.video/
 
-# Agent tooling (session-local)
-.commandcode/
 
 # Placeholder removed after the session that owns it exits
 untitled-project/
