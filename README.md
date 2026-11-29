@@ -87,7 +87,7 @@ npm run preview      # production preview
 
 ## Deploy
 
-Cloudflare serves the SPA as Workers static assets and routes `/v1/*` to the AI gateway Worker.
+Cloudflare serves the SPA as Workers static assets and routes `/v1/*` to the AI gateway Worker. Step-by-step, bindings, and the GitHub Actions flow are in [`docs/README.md`](docs/README.md#deployment).
 
 ```bash
 npm run build
@@ -97,9 +97,13 @@ npm run deploy       # wrangler deploy
 CI is in `.github/workflows/ci.yml`; deployment is in `.github/workflows/deploy.yml` and expects `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
 
 ## How Kiro was used
+- **Specs:** a requirements-first feature spec (180+ criteria, 117 subtasks) and a bugfix spec from a 20-finding audit.
+- **Steering:** four files, one loaded only for test files.
+- **Hooks:** six, in `.kiro/hooks/`: lint the saved file, module-boundary check, regenerate `docs/KEYS.md` from the keymap, block agent writes to `.env`, verify after each spec task, and git status at session start.
+- **Skills and agent:** five skills and a read-only reviewer agent.
+- **MCP and tests:** Playwright MCP config and six property-based test files.
 
-Spec-first: requirements, design, and per-milestone subtasks; steering files; four hooks; five skills; a read-only reviewer agent; a Playwright MCP config; and property-based tests. See [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md).
-
+Full write-up with evidence: [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md).
 ## Known limitations
 
 - The app is deployed on Cloudflare; spending caps and hardened provider error mapping are still pending.

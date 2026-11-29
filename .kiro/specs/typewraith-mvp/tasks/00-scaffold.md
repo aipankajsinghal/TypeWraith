@@ -2,7 +2,7 @@
 
 **Priority**: P0  
 **Depends on**: —  
-**Status**: in progress (only T-M0-15, the first real Cloudflare deploy, remains)  
+**Status**: complete (deployed to Cloudflare Workers; see `wrangler.jsonc` and `.github/workflows/deploy.yml`)  
 **Requirements**: NFR-006, NFR-007-AC-5, CON-004
 
 ## Goal
@@ -34,7 +34,7 @@ A runnable Vite + React + TypeScript app with strict typing, a test harness, and
 - [x] `T-M0-12` — Add `npm run verify` = typecheck + lint + unit tests for the post-task hook
 - [x] `T-M0-13` — Add a `tasks.md` adapter check: `/spec run typewraith-mvp` sees the milestone tasks
 - [x] `T-M0-14` — Deploy target is Cloudflare. Check Cloudflare's current docs and confirm whether to serve the SPA as Workers static assets from the gateway Worker (preferred, same origin) or from Cloudflare Pages; record the decision in `design.md` and make the empty shell deploy on day one (`CON-004-AC-3`)
-- [ ] `T-M0-15` — Add the Cloudflare deploy config (`wrangler.toml`/`wrangler.jsonc` and workflow) with SPA fallback and the correct base path
+- [x] `T-M0-15` — Add the Cloudflare deploy config (`wrangler.toml`/`wrangler.jsonc` and workflow) with SPA fallback and the correct base path
 - [x] `T-M0-16` — Add an OSI license file (`LICENSE`, MIT or Apache-2.0) at the repository root (`CON-002-AC-4`)
 - [x] `T-M0-17` — Add `scripts/build-kiro-tasks.mjs` and generate `tasks.md` from the subtask files
 - [x] `T-M0-18` — Add `fast-check` as a dev dependency and one smoke property test so the PBT harness is proven wired (`NFR-007-AC-6`)

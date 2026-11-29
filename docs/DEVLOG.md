@@ -1,5 +1,13 @@
 # Development Log
 
+## 2026-11-29 — Submission review
+- Reviewed all Kiro hooks against the v1 schema: trigger names, matcher regexes (POSIX and Windows paths), and the commands run by hand.
+- Narrowed the lint hook to the saved file; it used to run `lint:fix` over the whole repository.
+- Added two hooks: regenerate `docs/KEYS.md` when `keymap.ts` is saved, and a `PreToolUse` guard (`scripts/guard-secrets.mjs`) that blocks agent writes to `.env` and `.dev.vars`. The guard was exercised with six sample tool calls.
+- Raised the Vitest timeout to 20 s: under 35 parallel workers the dot-parser property test timed out at the 5 s default and made `npm run verify` flaky.
+- Marked `T-M0-15` and `T-M4-16` done after checking the live `/v1/health` response (Llama 3.3 70B).
+- Rewrote `docs/KIRO_USAGE.md`, `DEMO.md`, `BLOG.md`, and `SOCIAL.md` for the submission. The write-up claims only what the repository shows: the reviewer agent has no recorded run, and the Playwright MCP demo run (`T-M7-23`) is still open.
+- Removed leftover tooling folders and ignore entries from other agents.
 ## 2026-11-05 — Planning and spec corrections
 
 - Replaced a single tasks file with `.kiro/specs/typewraith-mvp/tasks/` (one file per milestone) plus a generated `tasks.md` adapter for `/spec run`.
@@ -40,7 +48,7 @@
 - Pure SSE parser and ghost state machine; ghost decorations; `^OA` flow; accept/reject/stale.
 - Mocked E2E covers stream, accept + one undo, insert, reject, and stale.
 - Property test found that an empty replacement over an empty range is a no-op; the test now distinguishes that from a failed undo.
-- Open: real model verification and spending caps need a Cloudflare account.
+- Open at the time: real model verification and spending caps needed a Cloudflare account. Model verified later; spending caps remain open.
 
 ## 2026-11-07 — Run control, review fixes, and the boot legend
 

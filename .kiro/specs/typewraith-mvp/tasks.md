@@ -4,7 +4,7 @@
 
 This file gives Kiro one executable checkbox per subtask, while the detailed definitions live in `tasks/`. Regenerate with `node scripts/build-kiro-tasks.mjs`.
 
-Progress: 106/117 P0 subtasks complete.
+Progress: 108/117 P0 subtasks complete.
 
 P0 gate: complete M0–M4 before M6–M7. Do not run all tasks in parallel.
 
@@ -26,7 +26,7 @@ Source: [tasks/00-scaffold.md](tasks/00-scaffold.md)
 - [x] `T-M0-12` — Add `npm run verify` = typecheck + lint + unit tests for the post-task hook
 - [x] `T-M0-13` — Add a `tasks.md` adapter check: `/spec run typewraith-mvp` sees the milestone tasks
 - [x] `T-M0-14` — Deploy target is Cloudflare. Check Cloudflare's current docs and confirm whether to serve the SPA as Workers static assets from the gateway Worker (preferred, same origin) or from Cloudflare Pages; record the decision in `design.md` and make the empty shell deploy on day one (`CON-004-AC-3`)
-- [ ] `T-M0-15` — Add the Cloudflare deploy config (`wrangler.toml`/`wrangler.jsonc` and workflow) with SPA fallback and the correct base path
+- [x] `T-M0-15` — Add the Cloudflare deploy config (`wrangler.toml`/`wrangler.jsonc` and workflow) with SPA fallback and the correct base path
 - [x] `T-M0-16` — Add an OSI license file (`LICENSE`, MIT or Apache-2.0) at the repository root (`CON-002-AC-4`)
 - [x] `T-M0-17` — Add `scripts/build-kiro-tasks.mjs` and generate `tasks.md` from the subtask files
 - [x] `T-M0-18` — Add `fast-check` as a dev dependency and one smoke property test so the PBT harness is proven wired (`NFR-007-AC-6`)
@@ -113,7 +113,7 @@ Source: [tasks/04-ai-worker-ghost.md](tasks/04-ai-worker-ghost.md)
 - [x] `T-M4-13` — Network/timeout/429 error handling and status-line messages (`FR-007-AC-9`, `FR-007-AC-10`)
 - [x] `T-M4-14` — Ensure no document text is logged by the Worker (`NFR-005-AC-4`, `NFR-005-AC-3`)
 - [x] `T-M4-15` — Add a local mock stream server for E2E so tests do not call a real model
-- [ ] `T-M4-16` — Verify `@cf/meta/llama-3.1-8b-instruct-fp8` (or a supported replacement) in the actual Cloudflare account; set `AI_MODEL` (`design.md` §3.1)
+- [x] `T-M4-16` — Verify `@cf/meta/llama-3.1-8b-instruct-fp8` (or a supported replacement) in the actual Cloudflare account; set `AI_MODEL` (`design.md` §3.1). Replaced by `@cf/meta/llama-3.3-70b-instruct-fp8-fast`: the 8B model returned the instruction word instead of a rewrite. `/v1/health` reports the active model.
 - [x] `T-M4-17` — Implement provider-native stream translation to `meta`/`delta`/`done`/`error` and add an integration test with recorded frames, including a split mid-frame (`design.md` §3.2)
 - [ ] `T-M4-18` — Verify provider spending caps and map real-provider errors (quota, timeout, unavailable model) to the documented error codes (`NFR-005-AC-5`)
 - [x] `T-M4-19` — Property test: mapping a ghost range through arbitrary edits always yields an in-bounds range, and edits overlapping the target always invalidate it (`NFR-007-AC-6`, `FR-007-AC-8`, `FR-007-AC-11`)

@@ -92,21 +92,28 @@ npm run check:pure   # module boundary check
 Unit tests cover the keymap, sequence machine, parser, resolvers, exports, ghost state, storage transitions, rate limiting, prompts, and Unicode. Playwright covers the editor, blocks, undo, dot dimming, export, save/reload, import, recovery, AI mock flows, themes, offline editing, and performance smoke tests.
 
 ## Deployment
-
 Live at **https://typewraith.championsprep.fyi**. The `typewraith.techadmin-e9e.workers.dev` URL remains as a fallback.
 
-Cloudflare serves the SPA as Workers static assets and routes `/v1/*` to the Worker. `wrangler.jsonc` binds Workers AI (`AI`), KV rate limiting (`RATE_LIMIT`), and the `@cf/meta/llama-3.3-70b-instruct-fp8-fast` model. `npm run deploy` builds and deploys. The Worker is same-origin and also allows the local Vite origin for development.
+One Cloudflare Worker serves both the app and the AI gateway:
 
+1. `npm run build` runs `vite build` and writes the SPA to `dist/`.
+2. `wrangler deploy` (configured by `wrangler.jsonc`) uploads `dist/` as Workers static assets and the gateway code in `worker/src/index.ts`.
+3. `assets.not_found_handling: "single-page-application"` returns `index.html` for unknown paths. `assets.run_worker_first: ["/v1/*"]` sends API paths to the Worker before the asset lookup.
+4. The Worker uses three bindings: `AI` (Workers AI, model `@cf/meta/llama-3.3-70b-instruct-fp8-fast` via the `AI_MODEL` variable), `RATE_LIMIT` (a KV namespace), and `ALLOWED_ORIGINS` (a variable listing the production origins and the local Vite origin). Provider credentials never reach the browser.
+5. `/v1/health` reports the active provider and model, which is the quickest post-deploy check.
+
+`npm run deploy` does steps 1 and 2 from a workstation after `wrangler login`. `.github/workflows/deploy.yml` does the same on every push to `main` and on manual dispatch: `npm ci`, `npm run verify`, `npm run build`, then `wrangler deploy` with the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. `.github/workflows/ci.yml` runs typecheck, lint, format check, unit tests, the module-boundary check, the build, and the Playwright suite on pushes and pull requests.
+
+`wrangler.jsonc` has no `routes` entry, so the custom domain is attached to the Worker in the Cloudflare dashboard. A fresh account needs that step, plus `wrangler kv namespace create RATE_LIMIT` and the new namespace ID in `wrangler.jsonc`.
 ## Known limitations
 
 - Multi-tab editing is not coordinated; last write wins.
 - IndexedDB may be evicted; export is the durable backup.
 - The Worker is unauthenticated and rate limiting is best-effort.
 - Classic fullscreen capture requires the Keyboard Lock API (Chromium only).
-- Real Workers AI model verification and spending caps are pending.
+- Provider spending caps and real-provider error mapping (`T-M4-18`) are pending.
 - The editor chunk is lazy-loaded; the initial bundle stays small, but the editor chunk is sizable.
-- Snapshot browser UI, ruler, find/replace, print, and MailMerge are P1/Phase 2.
+- Snapshot browser UI, ruler, find/replace, and MailMerge are P1/Phase 2.
 
 ## Kiro
-
-See `docs/KIRO_USAGE.md` for the spec workflow, steering, hooks, skills, reviewer agent, MCP configuration, and property-based tests.
+`docs/KIRO_USAGE.md` is the write-up. In short: a requirements-first feature spec (117 subtasks) and a bugfix spec from an audit, four steering files, six hooks (lint, module boundary, keymap-to-docs, secret guard, verify-after-task, session context), five skills, a read-only reviewer agent, Playwright MCP, and six property-based test files.

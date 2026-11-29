@@ -2,7 +2,7 @@
 
 **Priority**: P0  
 **Depends on**: M1, M3  
-**Status**: in progress (T-M4-16 and T-M4-18 require a Cloudflare account)  
+**Status**: in progress (only T-M4-18, provider spending caps and real-provider error mapping, remains)  
 **Requirements**: FR-006-AC-3…AC-9, FR-007, FR-008-AC-7, NFR-005
 
 ## Goal
@@ -35,7 +35,7 @@
 - [x] `T-M4-13` — Network/timeout/429 error handling and status-line messages (`FR-007-AC-9`, `FR-007-AC-10`)
 - [x] `T-M4-14` — Ensure no document text is logged by the Worker (`NFR-005-AC-4`, `NFR-005-AC-3`)
 - [x] `T-M4-15` — Add a local mock stream server for E2E so tests do not call a real model
-- [ ] `T-M4-16` — Verify `@cf/meta/llama-3.1-8b-instruct-fp8` (or a supported replacement) in the actual Cloudflare account; set `AI_MODEL` (`design.md` §3.1)
+- [x] `T-M4-16` — Verify `@cf/meta/llama-3.1-8b-instruct-fp8` (or a supported replacement) in the actual Cloudflare account; set `AI_MODEL` (`design.md` §3.1). Replaced by `@cf/meta/llama-3.3-70b-instruct-fp8-fast`: the 8B model returned the instruction word instead of a rewrite. `/v1/health` reports the active model.
 - [x] `T-M4-17` — Implement provider-native stream translation to `meta`/`delta`/`done`/`error` and add an integration test with recorded frames, including a split mid-frame (`design.md` §3.2)
 - [ ] `T-M4-18` — Verify provider spending caps and map real-provider errors (quota, timeout, unavailable model) to the documented error codes (`NFR-005-AC-5`)
 - [x] `T-M4-19` — Property test: mapping a ghost range through arbitrary edits always yields an in-bounds range, and edits overlapping the target always invalidate it (`NFR-007-AC-6`, `FR-007-AC-8`, `FR-007-AC-11`)

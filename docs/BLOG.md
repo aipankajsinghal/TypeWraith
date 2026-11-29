@@ -37,18 +37,28 @@ The constraint is useful. A directive is plain text, so it survives save, export
 It is deployed on Cloudflare Workers with Workers AI (Llama 3.3 70B), a KV-backed rate limit, and a same-origin gateway.
 
 ## How Kiro was used
+I used Kiro for planning and enforcement as well as for writing code. Everything below is in the repository under `.kiro/`.
 
-Kiro did more than autocomplete. The project was spec-first:
+**Specs, twice.** The product started as a requirements-first spec: 180+ EARS acceptance criteria with stable IDs, a design document, and 117 subtasks that each cite a requirement. Kiro's task runner only sees checkboxes in `tasks.md`, so a small script (`npm run tasks:build`) generates that file from one task file per milestone. Reviewing the spec before writing code caught a deprecated model name, duplicate criterion IDs, and a type that would have made the command engine import CodeMirror. After the core worked I audited the app read-only and recorded the result as a Kiro bugfix spec: twenty numbered defects, each with current behavior, expected behavior, and behavior that must not change.
 
-- `.kiro/specs/typewraith-mvp/` holds requirements, design, and one task file per milestone. A generated `tasks.md` keeps `/spec run` tracking individual subtasks.
-- Steering files define the product, stack, file tree, and testing rules.
-- Four hooks enforce the work: lint on save, verify after task execution, a pure-module check, and session-start git context.
-- Five skills cover invariants, demo rehearsal, dot-command authoring, keymap authoring, and prompt authoring.
-- A read-only reviewer agent checks the invariants and runs the verification commands.
-- Property-based tests cover the parser, key sequence machine, ghost state machine, accept/undo, and Unicode boundaries.
+**Steering.** Four files cover product, stack, file tree, and tests. The testing file uses `fileMatch` inclusion, so it only loads when a test file is in scope.
+
+**Hooks.** Six hooks, all in the v1 schema:
+
+- `PostFileSave` runs ESLint and Prettier on the saved file only.
+- `PostFileSave` under `src/commands`, `src/ai`, and `src/mailmerge` runs a boundary check that fails if a pure module imports React or CodeMirror.
+- `PostFileSave` on `keymap.ts` regenerates `docs/KEYS.md`, because the keymap is the single source for the boot legend, the help overlay, and the reference.
+- `PreToolUse` on write tools runs a script that exits 2 for `.env` and `.dev.vars`, so the agent cannot write secrets. `.env.example` stays editable.
+- `PostTaskExec` runs `npm run verify` after every spec task.
+- `SessionStart` injects `git status` so a new session sees uncommitted work first.
+
+**Skills and an agent.** Five skills cover the invariants, demo rehearsal, and how to add a dot command, a key binding, or a prompt. A read-only reviewer agent loads the steering, the spec, and the skills as resources, and its shell access is limited to git, typecheck, lint, and tests.
+
+**MCP.** The Playwright MCP server is configured for the project. The E2E suite also drives Chromium directly, so the demo flow does not depend on an MCP client.
+
+**Property-based tests.** Six `fast-check` files cover the parser, the key sequence machine, the ghost state machine, accept-then-undo, and Unicode columns. The accept-then-undo property found that an empty replacement over an empty range is a no-op, which a hand-written test would not have tried.
 
 The pure-module rule was the most valuable constraint. `src/commands/`, `src/ai/`, and `src/mailmerge/` cannot import React or CodeMirror. The command engine returns intents; only `src/editor/command-adapter.ts` applies them. That kept the parser and keymap testable in Node and made the editor adapter small.
-
 ## Bugs the tests and the demo found
 
 - The AI target resolver included the directive line itself when the directive sat directly above its paragraph. The ghost diff made it obvious.
@@ -67,8 +77,8 @@ The pure-module rule was the most valuable constraint. `src/commands/`, `src/ai/
 ## Try it
 
 - Live: https://typewraith.championsprep.fyi
-- Source: <!-- REPO_URL -->
-- Demo video: <!-- VIDEO_URL -->
-- Kiro write-up: https://github.com/<!-- REPO_PATH -->/blob/main/docs/KIRO_USAGE.md
+- Source: [REPO_URL]
+- Demo video: [VIDEO_URL]
+- Kiro write-up: [REPO_URL]/blob/main/docs/KIRO_USAGE.md
 
-Built for Kiroween 2026. `#KiroweenHackathon26`
+This post was written as part of the Kiroween 2026 hackathon. `#KiroweenHackathon26`
