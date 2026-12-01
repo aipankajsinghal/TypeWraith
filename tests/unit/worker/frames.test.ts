@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { extractWorkersAiDelta, WorkersAiFrameParser } from '../../../worker/src/providers/frames';
+import { WorkersAiFrameParser } from '../../../worker/src/providers/frames';
 
 describe('Workers AI frame translation (T-M4-17)', () => {
   it('extracts the response field from a data frame', () => {
-    expect(extractWorkersAiDelta('data: {"response":"hello"}')).toBe('hello');
-    expect(extractWorkersAiDelta('data: {"response":""}')).toBe('');
-    expect(extractWorkersAiDelta('data: [DONE]')).toBeNull();
-    expect(extractWorkersAiDelta('event: ping')).toBeNull();
+    const parser = new WorkersAiFrameParser();
+    expect(parser.push('event: ping\r\ndata: {"response":"hello"}\r')).toEqual([]);
+    expect(parser.push('\ndata: {"response":""}\n')).toEqual(['hello', '']);
+    expect(parser.complete).toBe(false);
+    expect(parser.push('data: [DONE]\n\n')).toEqual([]);
+    expect(parser.complete).toBe(true);
   });
 
   it('handles a chunk split in the middle of a frame', () => {

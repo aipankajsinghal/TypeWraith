@@ -149,15 +149,13 @@ export function formatCombo(combo: string): string {
  * so system paste stays intact; overwrite is Insert-only.
  */
 export const KEYMAP: readonly KeyBinding[] = [
-  // Cursor diamond
+  // Cursor diamond. The arrow keys are deliberately NOT bound here: CodeMirror
+  // owns them so they follow soft-wrapped visual rows, while ^E/^X/^S/^D stay
+  // logical. Binding arrows through the sequence machine shadowed that motion.
   defineBinding('cursorUp', 'both', 'cursor', 'Move cursor up', ['ctrl+e']),
-  defineBinding('cursorUp', 'both', 'cursor', 'Move cursor up (arrow)', ['arrowup']),
   defineBinding('cursorDown', 'both', 'cursor', 'Move cursor down', ['ctrl+x']),
-  defineBinding('cursorDown', 'both', 'cursor', 'Move cursor down (arrow)', ['arrowdown']),
   defineBinding('cursorLeft', 'both', 'cursor', 'Move cursor left', ['ctrl+s']),
-  defineBinding('cursorLeft', 'both', 'cursor', 'Move cursor left (arrow)', ['arrowleft']),
   defineBinding('cursorRight', 'both', 'cursor', 'Move cursor right', ['ctrl+d']),
-  defineBinding('cursorRight', 'both', 'cursor', 'Move cursor right (arrow)', ['arrowright']),
   defineBinding('wordLeft', 'both', 'cursor', 'Move to previous word', ['ctrl+a']),
   defineBinding('wordRight', 'both', 'cursor', 'Move to next word', ['ctrl+f']),
   defineBinding('pageUp', 'classic', 'cursor', 'Page up', ['ctrl+r']),

@@ -1,12 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { Preferences } from './commands/registry';
 import BootScreen from './components/BootScreen';
 import HelpOverlay from './components/HelpOverlay';
 import OpeningMenu from './components/OpeningMenu';
 import { useStorage } from './hooks/useStorage';
-import { clearDraft } from './storage/autosave';
-import type { DocumentRecord } from './storage/db';
-import { createDocument, deleteDocument } from './storage/documents';
+import { clearRecoveredDraft, declineDraft } from './storage/autosave';
+import type { DocumentRecord, SessionDraftRecord } from './storage/db';
+import { createDocument, deleteDocument, getDocument } from './storage/documents';
 import { findRecovery } from './storage/recovery';
 import { createBackup, parseBackup, restoreBackup, serializeBackup } from './storage/backup';
 import { downloadText } from './export/download';
@@ -19,13 +19,9 @@ export default function App() {
   const { documents, preferences, refresh, savePreferences } = useStorage();
   const [screen, setScreen] = useState<Screen>('boot');
   const [active, setActive] = useState<DocumentRecord | null>(null);
-  const activeRef = useRef<DocumentRecord | null>(null);
+  const [recoveredDraft, setRecoveredDraft] = useState<SessionDraftRecord>();
   const [dirty, setDirty] = useState(false);
   const [menuHelpOpen, setMenuHelpOpen] = useState(false);
-
-  useEffect(() => {
-    activeRef.current = active;
-  }, [active]);
 
   useEffect(() => {
     if (screen !== 'menu') return;
@@ -47,27 +43,56 @@ export default function App() {
 
   const goToMenu = useCallback(() => {
     setActive(null);
+    setRecoveredDraft(undefined);
     setMenuHelpOpen(false);
     setScreen('menu');
   }, []);
 
-  const openDocument = useCallback(async (document: DocumentRecord) => {
-    const recovery = await findRecovery(document.id);
-    let content = document.content;
-    let startsDirty = false;
-
-    if (recovery) {
-      const timestamp = new Date(recovery.draft.updatedAt).toLocaleString();
-      if (window.confirm(`Recover unsaved changes from ${timestamp}?`)) {
-        content = recovery.draft.content;
-        startsDirty = true;
+  const openDocument = useCallback(
+    async (selected: DocumentRecord) => {
+      const recovery = await findRecovery(selected.id);
+      const document = recovery?.document ?? (await getDocument(selected.id));
+      if (!document) {
+        window.alert('This document was removed elsewhere.');
+        void refresh();
+        return;
       }
-    }
+      let content = document.content;
+      let startsDirty = false;
 
-    setActive({ ...document, content });
-    setDirty(startsDirty);
-    setScreen('editor');
-  }, []);
+      if (recovery) {
+        const timestamp = new Date(recovery.draft.updatedAt).toLocaleString();
+        const prompt = recovery.previouslyDeclined
+          ? `You declined these changes from ${timestamp}. Recover them anyway?`
+          : `Recover unsaved changes from ${timestamp}?`;
+        if (window.confirm(prompt)) {
+          if (recovery.draft.baseRev !== document.committedRev) {
+            const copy = await createDocument(
+              recovery.draft.content,
+              `Recovered — ${document.title}`,
+            );
+            await clearRecoveredDraft(recovery.draft);
+            setActive(copy);
+            setDirty(false);
+            setScreen('editor');
+            void refresh();
+            return;
+          }
+          content = recovery.draft.content;
+          setRecoveredDraft(recovery.draft);
+          startsDirty = true;
+        } else {
+          // Keep the draft for a grace period so an accidental decline is undoable.
+          await declineDraft(document.id, Date.now(), recovery.draft.sessionId, recovery.draft);
+        }
+      }
+
+      setActive({ ...document, content });
+      setDirty(startsDirty);
+      setScreen('editor');
+    },
+    [refresh],
+  );
 
   const startNew = useCallback(async () => {
     const document = await createDocument();
@@ -132,9 +157,9 @@ export default function App() {
   );
 
   const handleSaved = useCallback(
-    (updated: DocumentRecord) => {
+    (updated: DocumentRecord, stillDirty: boolean) => {
       setActive(updated);
-      setDirty(false);
+      setDirty(stillDirty);
       void refresh();
     },
     [refresh],
@@ -144,17 +169,6 @@ export default function App() {
     goToMenu();
     void refresh();
   }, [goToMenu, refresh]);
-
-  const handleQuit = useCallback(async () => {
-    const current = activeRef.current;
-    if (current) await clearDraft(current.id);
-    goToMenu();
-    void refresh();
-  }, [goToMenu, refresh]);
-
-  const quitActive = useCallback(() => {
-    void handleQuit();
-  }, [handleQuit]);
 
   if (screen === 'boot') {
     return <BootScreen onDone={finishBoot} />;
@@ -205,10 +219,11 @@ export default function App() {
             document={active}
             preferences={preferences}
             dirty={dirty}
+            recoveredDraft={recoveredDraft}
             onPreferencesChange={changePreferences}
             onSaved={handleSaved}
             onSaveDone={handleSaveDone}
-            onQuit={quitActive}
+            onQuit={handleSaveDone}
           />
         </Suspense>
       ) : null}

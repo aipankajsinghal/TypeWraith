@@ -18,6 +18,9 @@ const lines = [
   'browser or OS does not reserve them. `^V` is never bound, so system paste stays',
   'intact; overwrite toggles with the Insert key only.',
   '',
+  'The arrow keys are not bound by the command engine: they follow soft-wrapped',
+  'visual rows (Shift extends the selection). `^E`/`^X` move by logical line.',
+  '',
 ];
 
 for (const mode of MODES) {

@@ -1,9 +1,13 @@
 import {
+  cursorLineDown,
+  cursorLineUp,
   deleteCharForward,
   history,
   historyKeymap,
   insertNewline,
   insertTab,
+  selectLineDown,
+  selectLineUp,
 } from '@codemirror/commands';
 import {
   acceptCompletion,
@@ -99,6 +103,23 @@ export function createEditor(options: EditorOptions): EditorHandle {
         }
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           return false;
+        }
+      }
+
+      // The arrow keys follow visual (wrapped) rows, unlike ^E/^X which stay
+      // logical. Without this the caret skips every wrapped row in a paragraph.
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        const move = event.shiftKey
+          ? event.key === 'ArrowUp'
+            ? selectLineUp
+            : selectLineDown
+          : event.key === 'ArrowUp'
+            ? cursorLineUp
+            : cursorLineDown;
+        if (move(view)) {
+          event.preventDefault();
+          event.stopPropagation();
+          return true;
         }
       }
 

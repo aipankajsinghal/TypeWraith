@@ -15,6 +15,29 @@ test.describe('editor', () => {
     await expect(page.getByTestId('status-column')).toHaveText('C 4');
   });
 
+  test('ArrowDown follows wrapped visual rows, ^X stays logical (A-014)', async ({ page }) => {
+    await openNewDocument(page);
+    // One logical line that wraps over several visual rows in the test viewport.
+    await page.keyboard.type(`${'wrapped prose '.repeat(40)}\nSECOND-LINE`);
+
+    // ^X is logical motion, so it jumps to the next logical line.
+    await page.keyboard.press('Control+q');
+    await page.keyboard.press('r');
+    await page.keyboard.press('Control+x');
+    await expect(page.getByTestId('status-line')).toHaveText('L 2');
+
+    // Back to the top (Compatible docStart is Alt+Q R), then down one visual row.
+    await page.keyboard.press('Alt+q');
+    await page.keyboard.press('r');
+    await expect(page.getByTestId('status-line')).toHaveText('L 1');
+    await expect(page.getByTestId('status-column')).toHaveText('C 1');
+
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByTestId('status-line')).toHaveText('L 1');
+    const column = Number((await page.getByTestId('status-column').innerText()).slice(2));
+    expect(column).toBeGreaterThan(1);
+  });
+
   test('marks a block, deletes it, and restores it with undo', async ({ page }) => {
     await openNewDocument(page, 'line one\nline two\n');
     const before = await page.locator('.cm-content').innerText();

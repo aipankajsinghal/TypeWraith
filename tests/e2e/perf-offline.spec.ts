@@ -42,5 +42,6 @@ test('keeps editing when the network is offline', async ({ page }) => {
   await page.keyboard.press('r');
   await page.keyboard.press('Alt+o');
   await page.keyboard.press('a');
+  await page.getByRole('button', { name: 'Send to AI' }).click();
   await expect(page.getByTestId('status')).toContainText('AI error', { timeout: 10_000 });
 });

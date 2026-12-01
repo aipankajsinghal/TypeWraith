@@ -1,14 +1,18 @@
 import type { Env } from './env';
-import { checkRateLimit } from './rate-limit';
+import { dailyLimit } from './inference-budget';
+export { InferenceBudget } from './inference-budget';
 import type { AiProvider, AiStreamRequest } from './providers/provider';
 import { mockProvider } from './providers/mock';
 import { workersAiProvider } from './providers/workers-ai';
 import { encodeSse, sseResponse } from './sse';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
-const MAX_BODY_BYTES = 64 * 1024;
-const MAX_TEXT_CHARS = 8_000;
+const MAX_BODY_BYTES = 96 * 1024;
+// The client windows `.ghost` context to ~1,500 words, which is ~9,000 characters
+// of English. This limit leaves room for long words without admitting whole books.
+const MAX_TEXT_CHARS = 12_000;
 const MAX_INSTRUCTION_CHARS = 500;
+const MAX_WORDS = 2_000;
 const DEFAULT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 interface AiBody {
@@ -84,25 +88,6 @@ export default {
       return json({ error: { code: 'not_found', message: 'Unknown API route.' } }, 404, cors);
     }
 
-    if (env.RATE_LIMIT) {
-      const identity =
-        request.headers.get('CF-Connecting-IP') ??
-        request.headers.get('x-forwarded-for') ??
-        'local';
-      try {
-        const limit = await checkRateLimit(env.RATE_LIMIT, identity);
-        if (!limit.allowed) {
-          return json(
-            { error: { code: 'rate_limited', message: 'Too many requests. Try again shortly.' } },
-            429,
-            { ...cors, 'retry-after': String(limit.retryAfter) },
-          );
-        }
-      } catch {
-        // KV hiccups must not take down the demo.
-      }
-    }
-
     const declaredLength = Number(request.headers.get('content-length') ?? '0');
     if (declaredLength > MAX_BODY_BYTES) {
       return json(
@@ -122,7 +107,16 @@ export default {
           cors,
         );
       }
-      body = JSON.parse(raw) as AiBody;
+      const parsed: unknown = JSON.parse(raw);
+      // `JSON.parse('null')` succeeds, so the shape must be checked before use.
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        return json(
+          { error: { code: 'invalid_json', message: 'Body must be a JSON object.' } },
+          400,
+          cors,
+        );
+      }
+      body = parsed as AiBody;
     } catch {
       return json({ error: { code: 'invalid_json', message: 'Body must be JSON.' } }, 400, cors);
     }
@@ -173,6 +167,42 @@ export default {
       );
     }
 
+    if (provider.name === 'workers-ai') {
+      try {
+        if (!env.INFERENCE_BUDGET || dailyLimit(env) === 0) throw new Error('Budget disabled');
+        const budget = env.INFERENCE_BUDGET.getByName('global');
+        const reserved = await budget.fetch('https://budget.internal/reserve', {
+          method: 'POST',
+          headers: { 'client-identity': request.headers.get('CF-Connecting-IP') ?? 'unknown' },
+        });
+        if (reserved.status === 429) {
+          const retry = reserved.headers.get('retry-after');
+          return json(
+            {
+              error: {
+                code: 'rate_limited',
+                message: 'The AI usage limit has been reached. Try again later.',
+              },
+            },
+            429,
+            retry ? { ...cors, 'retry-after': retry } : cors,
+          );
+        }
+        if (reserved.status !== 204) throw new Error('Budget reservation failed');
+      } catch {
+        return json(
+          {
+            error: {
+              code: 'ai_unavailable',
+              message: 'AI is unavailable. You can still edit and save.',
+            },
+          },
+          503,
+          cors,
+        );
+      }
+    }
+
     const model = env.AI_MODEL ?? DEFAULT_MODEL;
     const requestId = crypto.randomUUID();
     const streamRequest: AiStreamRequest = {
@@ -182,7 +212,10 @@ export default {
       text: body.text,
       context: isText(body.context) ? body.context : undefined,
       type: body.type === 'insert' ? 'insert' : 'replace',
-      words: typeof body.words === 'number' ? body.words : undefined,
+      words:
+        typeof body.words === 'number' && Number.isFinite(body.words)
+          ? Math.max(1, Math.min(MAX_WORDS, Math.floor(body.words)))
+          : undefined,
     };
 
     async function* events(): AsyncIterable<string> {

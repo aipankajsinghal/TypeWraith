@@ -118,7 +118,9 @@ export default function OpeningMenu({
       </ul>
 
       <p data-testid="trust-note" className="-mt-5 text-xs text-(--dim)">
-        Your work stays in this browser. Export to keep a copy.
+        {import.meta.env.MODE === 'rollback'
+          ? 'Documents are stored in this browser. AI is disabled in this recovery build. Export to keep a copy.'
+          : 'Documents are stored in this browser. Running an AI directive sends the text you approve to a remote service. Export to keep a copy.'}
       </p>
       <p className="mt-1 text-xs text-(--dim)">Alt+H — keyboard and dot-command reference</p>
       <p className="mb-8 text-[10px] tracking-widest text-(--dim)">

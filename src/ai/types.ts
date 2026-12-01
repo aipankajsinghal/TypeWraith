@@ -4,7 +4,6 @@ export interface AiRequest {
   directive: string;
   instruction: string;
   text: string;
-  context?: string;
   type: AiDirectiveType;
   words?: number;
 }

@@ -122,11 +122,83 @@ describe('target resolution (FR-006-AC-10)', () => {
     expect(resolveAiTarget('.ai tighten\n\n', 0)).toBeNull();
   });
 
+  describe('A-003: a dot line bounds the target paragraph', () => {
+    // The layout the README and docs use: directive directly above the prose.
+    const tight = '.ai tighten\nHello world\nsecond line';
+
+    it('excludes the directive when the caret is in the paragraph below it', () => {
+      const target = resolveAiTarget(tight, tight.indexOf('Hello'));
+      expect(target?.text).toBe('Hello world\nsecond line');
+      expect(target?.from).toBe('.ai tighten\n'.length);
+      expect(target?.text.startsWith('.ai')).toBe(false);
+    });
+
+    it('gives the same answer from any line of that paragraph', () => {
+      for (const needle of ['Hello', 'second line']) {
+        expect(resolveAiTarget(tight, tight.indexOf(needle))?.text).toBe(
+          'Hello world\nsecond line',
+        );
+      }
+    });
+
+    it('still works when a blank line separates directive and paragraph', () => {
+      const spaced = '.ai tighten\n\nHello world\nsecond line';
+      expect(resolveAiTarget(spaced, spaced.indexOf('Hello'))?.text).toBe(
+        'Hello world\nsecond line',
+      );
+    });
+
+    it('does not reach past another directive into the previous paragraph', () => {
+      const twoDots = 'First paragraph.\n\n.ai tighten\nSecond paragraph.\n\n.ai proofread\nThird.';
+      const second = resolveAiTarget(twoDots, twoDots.indexOf('Second'));
+      expect(second?.text).toBe('Second paragraph.');
+
+      const third = resolveAiTarget(twoDots, twoDots.indexOf('Third'));
+      expect(third?.text).toBe('Third.');
+    });
+
+    it('treats an unknown dot line as a boundary too', () => {
+      const withUnknown = '.mystery x\nProse here.';
+      expect(resolveAiTarget(withUnknown, withUnknown.indexOf('Prose'))?.text).toBe('Prose here.');
+    });
+
+    it('never returns a range that covers the directive line', () => {
+      const target = resolveAiTarget(tight, tight.indexOf('Hello'));
+      expect(target).not.toBeNull();
+      expect(target!.from).toBeGreaterThan(0);
+    });
+  });
+
   it('resolves ghost insertion at EOF without a trailing newline', () => {
     const ghost = 'The door slowly opened.\n\n.ghost 120';
     const insertion = resolveGhostInsertion(ghost, 3);
     expect(insertion.anchor).toBe(ghost.length);
-    expect(insertion.context).toBe('The door slowly opened.\n\n');
+    expect(insertion.context).toBe('The door slowly opened.');
+  });
+
+  it('windows ghost context to the tail rather than the whole document (A-001)', () => {
+    const para = `${'word '.repeat(200).trim()}\n\n`;
+    const big = para.repeat(30); // 6,000 words, far above the 1,500-word window
+    const text = `${big}.ghost\n`;
+    const { context } = resolveGhostInsertion(text, 61);
+
+    expect(context.length).toBeLessThan(12_000);
+    expect(context.split(/\s+/).length).toBeLessThanOrEqual(1_500);
+    // The tail is kept: the last paragraph before the directive survives.
+    expect(context).toContain('word word word');
+    expect(context.startsWith('word')).toBe(true);
+  });
+
+  it('keeps short documents whole', () => {
+    const text = 'Short paragraph.\n\n.ghost\n';
+    expect(resolveGhostInsertion(text, 3).context).toBe('Short paragraph.');
+  });
+
+  it('does not start the window mid-word', () => {
+    const text = `${'alpha '.repeat(2_000).trim()}\n\n.ghost\n`;
+    const { context } = resolveGhostInsertion(text, 2001);
+    expect(context.startsWith('alpha')).toBe(true);
+    expect(context.startsWith('lpha')).toBe(false);
   });
 
   it('resolves ghost insertion after the directive when a line follows', () => {

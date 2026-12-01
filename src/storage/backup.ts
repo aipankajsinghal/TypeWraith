@@ -1,10 +1,13 @@
 import {
   db,
+  LEGACY_DRAFT_SESSION,
   type DocumentRecord,
   type DraftRecord,
   type PreferenceRecord,
   type SnapshotRecord,
 } from './db';
+
+import { importRollbackDraft, mirrorDraftForRollback } from './draft-compatibility';
 
 export const BACKUP_VERSION = 1;
 
@@ -14,7 +17,7 @@ export interface BackupFile {
   exportedAt: number;
   documents: DocumentRecord[];
   snapshots: SnapshotRecord[];
-  drafts: DraftRecord[];
+  drafts: (DraftRecord & { sessionId?: string })[];
   preferences: PreferenceRecord[];
 }
 
@@ -67,12 +70,29 @@ function isPreference(value: unknown): value is PreferenceRecord {
 }
 
 export async function createBackup(): Promise<BackupFile> {
-  const [documents, snapshots, drafts, preferences] = await Promise.all([
-    db.documents.toArray(),
-    db.snapshots.toArray(),
-    db.drafts.toArray(),
-    db.preferences.toArray(),
-  ]);
+  const [documents, snapshots, drafts, preferences] = await db.transaction(
+    'rw',
+    db.documents,
+    db.snapshots,
+    db.drafts,
+    db.sessionDrafts,
+    db.preferences,
+    async () => {
+      for (const draft of await db.drafts.toArray()) {
+        if (draft.mirroredSession === undefined) {
+          await importRollbackDraft(draft.docId, db.drafts, db.sessionDrafts);
+          const document = await db.documents.get(draft.docId);
+          if (document) await mirrorDraftForRollback(document, db.drafts, db.sessionDrafts);
+        }
+      }
+      return Promise.all([
+        db.documents.toArray(),
+        db.snapshots.toArray(),
+        db.sessionDrafts.toArray(),
+        db.preferences.toArray(),
+      ]);
+    },
+  );
 
   return {
     app: 'typewraith',
@@ -127,24 +147,66 @@ export function parseBackup(text: string): BackupFile {
 
 /** Merges the backup into this browser: matching IDs are replaced, others are kept. */
 export async function restoreBackup(backup: BackupFile): Promise<RestoreCounts> {
-  return db.transaction('rw', db.documents, db.snapshots, db.drafts, db.preferences, async () => {
-    if (backup.documents.length > 0) await db.documents.bulkPut(backup.documents);
-    for (const snapshot of backup.snapshots) {
-      await db.snapshots.add({
-        docId: snapshot.docId,
-        rev: snapshot.rev,
-        content: snapshot.content,
-        createdAt: snapshot.createdAt,
-      });
-    }
-    if (backup.drafts.length > 0) await db.drafts.bulkPut(backup.drafts);
-    if (backup.preferences.length > 0) await db.preferences.bulkPut(backup.preferences);
+  return db.transaction(
+    'rw',
+    db.documents,
+    db.snapshots,
+    db.sessionDrafts,
+    db.drafts,
+    db.preferences,
+    async () => {
+      const affected = new Set([
+        ...backup.documents.map((doc) => doc.id),
+        ...backup.drafts.map((draft) => draft.docId),
+      ]);
+      for (const id of affected) await importRollbackDraft(id, db.drafts, db.sessionDrafts);
+      for (const document of backup.documents) {
+        const existing = await db.documents.get(document.id);
+        await db.documents.put(
+          existing
+            ? {
+                ...document,
+                committedRev: Math.max(existing.committedRev, document.committedRev) + 1,
+              }
+            : document,
+        );
+      }
+      for (const snapshot of backup.snapshots) {
+        // Snapshots carry an auto-increment key, so a plain add duplicates every
+        // row on every import. Skip a row that already exists for this document.
+        const duplicate = await db.snapshots
+          .where('docId')
+          .equals(snapshot.docId)
+          .filter((row) => row.rev === snapshot.rev && row.createdAt === snapshot.createdAt)
+          .first();
+        if (duplicate) continue;
+        await db.snapshots.add({
+          docId: snapshot.docId,
+          rev: snapshot.rev,
+          content: snapshot.content,
+          createdAt: snapshot.createdAt,
+        });
+      }
+      if (backup.drafts.length > 0) {
+        await db.sessionDrafts.bulkPut(
+          backup.drafts.map((draft) => ({
+            ...draft,
+            sessionId: typeof draft.sessionId === 'string' ? draft.sessionId : LEGACY_DRAFT_SESSION,
+          })),
+        );
+      }
+      for (const id of affected) {
+        const document = await db.documents.get(id);
+        if (document) await mirrorDraftForRollback(document, db.drafts, db.sessionDrafts);
+      }
+      if (backup.preferences.length > 0) await db.preferences.bulkPut(backup.preferences);
 
-    return {
-      documents: backup.documents.length,
-      snapshots: backup.snapshots.length,
-      drafts: backup.drafts.length,
-      preferences: backup.preferences.length,
-    };
-  });
+      return {
+        documents: backup.documents.length,
+        snapshots: backup.snapshots.length,
+        drafts: backup.drafts.length,
+        preferences: backup.preferences.length,
+      };
+    },
+  );
 }

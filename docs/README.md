@@ -85,6 +85,7 @@ Unknown dot lines are preserved. `.ghost` inserts after the directive, including
 
 ```bash
 npm run verify       # typecheck + lint + unit/property tests
+npx playwright install chromium
 npm run test:e2e     # Playwright
 npm run check:pure   # module boundary check
 ```
@@ -94,24 +95,42 @@ Unit tests cover the keymap, sequence machine, parser, resolvers, exports, ghost
 ## Deployment
 Live at **https://typewraith.championsprep.fyi**. The `typewraith.techadmin-e9e.workers.dev` URL remains as a fallback.
 
-One Cloudflare Worker serves both the app and the AI gateway:
+Run `npm ci` on a fresh checkout and `npx wrangler login` if Wrangler needs authentication. Then run `npm run deploy` for each demo update. It builds the client and publishes it with the gateway as one Cloudflare Worker.
 
-1. `npm run build` runs `vite build` and writes the SPA to `dist/`.
-2. `wrangler deploy` (configured by `wrangler.jsonc`) uploads `dist/` as Workers static assets and the gateway code in `worker/src/index.ts`.
-3. `assets.not_found_handling: "single-page-application"` returns `index.html` for unknown paths. `assets.run_worker_first: ["/v1/*"]` sends API paths to the Worker before the asset lookup.
-4. The Worker uses three bindings: `AI` (Workers AI, model `@cf/meta/llama-3.3-70b-instruct-fp8-fast` via the `AI_MODEL` variable), `RATE_LIMIT` (a KV namespace), and `ALLOWED_ORIGINS` (a variable listing the production origins and the local Vite origin). Provider credentials never reach the browser.
-5. `/v1/health` reports the active provider and model, which is the quickest post-deploy check.
+Open the live site after deployment and run `.ai tighten` above a short paragraph. The demo allows 50 AI requests per UTC day across both hostnames and 20 per IP per minute. To pause hosted AI while keeping the editor available, run `npm run deploy -- --var AI_DAILY_REQUEST_LIMIT:0`.
 
-`npm run deploy` does steps 1 and 2 from a workstation after `wrangler login`. `.github/workflows/deploy.yml` does the same on every push to `main` and on manual dispatch: `npm ci`, `npm run verify`, `npm run build`, then `wrangler deploy` with the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. `.github/workflows/ci.yml` runs typecheck, lint, format check, unit tests, the module-boundary check, the build, and the Playwright suite on pushes and pull requests.
+The manual GitHub **Deploy** workflow uses the same command with the repository's `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets. The CI workflow runs checks on pushes to `main` and pull requests.
 
-`wrangler.jsonc` has no `routes` entry, so the custom domain is attached to the Worker in the Cloudflare dashboard. A fresh account needs that step, plus `wrangler kv namespace create RATE_LIMIT` and the new namespace ID in `wrangler.jsonc`.
+### Recovery build
+
+Build the normal client with `npm run build` and the recovery client with
+`npm run build:rollback`. Keep both asset directories alongside the same Worker
+bundle and Wrangler configuration. The recovery client retains the current
+IndexedDB schema and editing features and disables AI in the UI. Serve it with
+`AI_DAILY_REQUEST_LIMIT=0`.
+
+For staging, deploy the recovery assets with
+`npx wrangler deploy --name typewraith-staging --assets .wrangler/rollback --var AI_DAILY_REQUEST_LIMIT:0`.
+Record the version ID. Deploy the candidate assets as another version of the same
+staging Worker, using the same Durable Object binding and migration. Roll back
+to the recorded recovery version, then verify a draft written during rollback
+opens in the candidate after rolling forward. The pre-migration Worker is outside
+this rollback path.
+
+The candidate also mirrors one current-revision recovery draft per document to
+the legacy IndexedDB store and imports drafts written by an older client. The
+recovery build uses the full per-session draft store.
+
+Wrangler applies the SQLite Durable Object migration when it first deploys the
+Worker. The Cloudflare dashboard manages the optional custom domain. A new
+deployment can use its `workers.dev` URL.
 ## Known limitations
 
-- Multi-tab editing is not coordinated; last write wins.
+- Concurrent edits are preserved separately. A stale save offers to create a copy instead of replacing a newer committed revision.
 - IndexedDB may be evicted; export is the durable backup.
-- The Worker is unauthenticated and rate limiting is best-effort.
+- The gateway is public when AI is enabled. Its request cap limits this deployment's inference calls.
 - Classic fullscreen capture requires the Keyboard Lock API (Chromium only).
-- Provider spending caps and real-provider error mapping (`T-M4-18`) are pending.
+- The request allowance applies to this Worker. Account-wide billing controls are managed separately.
 - The editor chunk is lazy-loaded; the initial bundle stays small, but the editor chunk is sizable.
 - Snapshot browser UI, ruler, find/replace, and MailMerge are P1/Phase 2.
 

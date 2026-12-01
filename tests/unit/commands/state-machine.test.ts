@@ -12,15 +12,18 @@ function createMachine(
 }
 
 describe('KeySequenceMachine', () => {
-  it('resolves diamond keys and their arrow alternates (FR-001)', () => {
+  it('resolves the diamond keys and leaves arrows to the editor (FR-001)', () => {
     expect(createMachine().feed({ key: 'e', ctrlKey: true })).toEqual({
       kind: 'command',
       id: 'cursorUp',
     });
-    expect(createMachine().feed({ key: 'ArrowUp' })).toEqual({
+    expect(createMachine().feed({ key: 'x', ctrlKey: true })).toEqual({
       kind: 'command',
-      id: 'cursorUp',
+      id: 'cursorDown',
     });
+    // Arrows are unbound so CodeMirror can move by visual row (wrap-aware).
+    expect(createMachine().feed({ key: 'ArrowUp' })).toEqual({ kind: 'none' });
+    expect(createMachine().feed({ key: 'ArrowDown' })).toEqual({ kind: 'none' });
   });
 
   it('resolves page motion per mode (FR-001-AC-7, FR-001-AC-8)', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GhostController, type GhostRequest } from '../../../src/ai/ghost-text';
+import { GhostController, ghostInsertion, type GhostRequest } from '../../../src/ai/ghost-text';
 
 function request(overrides: Partial<GhostRequest> = {}): GhostRequest {
   return {
@@ -13,6 +13,39 @@ function request(overrides: Partial<GhostRequest> = {}): GhostRequest {
     ...overrides,
   };
 }
+
+describe('ghostInsertion (A-002)', () => {
+  it('keeps generated text on its own line when text follows the directive', () => {
+    const doc = '.ghost 20\nNext para';
+    const anchor = '.ghost 20\n'.length;
+    const { insert } = ghostInsertion(doc, anchor, 'GENERATED');
+    expect(insert).toBe('GENERATED\n');
+    expect(doc.slice(0, anchor) + insert + doc.slice(anchor)).toBe(
+      '.ghost 20\nGENERATED\nNext para',
+    );
+  });
+
+  it('adds a leading newline at EOF without a trailing newline', () => {
+    const doc = 'Intro.\n\n.ghost 20';
+    const { insert } = ghostInsertion(doc, doc.length, 'GENERATED');
+    expect(insert).toBe('\nGENERATED');
+    expect(doc + insert).toBe('Intro.\n\n.ghost 20\nGENERATED');
+  });
+
+  it('does not double up existing newlines', () => {
+    const doc = '.ghost 20\n\nNext para';
+    const anchor = '.ghost 20\n'.length;
+    expect(ghostInsertion(doc, anchor, 'GENERATED').insert).toBe('GENERATED');
+  });
+
+  it('places the caret after the generated text', () => {
+    const doc = '.ghost 20\nNext';
+    const anchor = '.ghost 20\n'.length;
+    const { insert, caret } = ghostInsertion(doc, anchor, 'abc');
+    expect(caret).toBe(anchor + 'abc'.length);
+    expect(insert.slice(0, 3)).toBe('abc');
+  });
+});
 
 describe('GhostController (FR-007)', () => {
   it('walks requested → streaming → ready → accepted', () => {
@@ -63,6 +96,23 @@ describe('GhostController (FR-007)', () => {
     ghost.append('fresh');
     ghost.finish();
     expect(ghost.accept()).toEqual({ request: request({ requestId: 'r2' }), text: 'fresh' });
+  });
+
+  it('treats an empty response as a failure, not a ready suggestion (A-004)', () => {
+    const ghost = new GhostController();
+    ghost.begin(request());
+    ghost.finish();
+
+    expect(ghost.snapshot.phase).toBe('error');
+    expect(ghost.accept()).toBeNull();
+  });
+
+  it('treats a whitespace-only response as empty', () => {
+    const ghost = new GhostController();
+    ghost.begin(request());
+    ghost.append('  \n ');
+    ghost.finish();
+    expect(ghost.snapshot.phase).toBe('error');
   });
 
   it('invalidates when the document version changes (FR-007-AC-8)', () => {

@@ -21,6 +21,53 @@ export interface GhostInsertion {
   context: string;
 }
 
+/** The gateway rejects more than this many characters, so the client must window. */
+export const GHOST_CONTEXT_WORDS = 1_500;
+
+/**
+ * Rough character ceiling for the window. The Worker accepts 12,000 characters;
+ * 1,500 words of English is ~9,000, so this keeps a margin for long words.
+ */
+const GHOST_CONTEXT_CHARS = 10_000;
+
+/**
+ * Trims text to the last `maxWords` words. If the window would begin in the
+ * middle of a paragraph, it is pushed forward to the next paragraph boundary so
+ * the model sees whole paragraphs rather than a severed sentence.
+ */
+export function tailWindow(text: string, maxWords = GHOST_CONTEXT_WORDS): string {
+  if (maxWords <= 0) return '';
+
+  // Walk backwards so a huge document is never split or scanned from the front.
+  let words = 0;
+  let index = text.length;
+  while (index > 0 && words < maxWords) {
+    while (index > 0 && /\s/.test(text[index - 1] ?? '')) index -= 1;
+    if (index === 0) break;
+    while (index > 0 && !/\s/.test(text[index - 1] ?? '')) index -= 1;
+    words += 1;
+  }
+
+  // `index === 0` means the whole document fits; there is no boundary to align.
+  const cutMidParagraph = index > 0 && !/\s/.test(text[index - 1] ?? '');
+  let window = text.slice(index);
+
+  if (window.length > GHOST_CONTEXT_CHARS) {
+    window = window.slice(-GHOST_CONTEXT_CHARS);
+  }
+
+  if (cutMidParagraph) {
+    // Drop the severed leading paragraph, keeping whatever follows a blank line.
+    const boundary = /\n[ \t]*\n[ \t]*\S/.exec(window);
+    if (boundary) {
+      const start = boundary.index + boundary[0].length - 1;
+      window = window.slice(start);
+    }
+  }
+
+  return window.trim();
+}
+
 export type DotHandler = (dot: Extract<ParsedDot, { kind: 'custom' }>) => CommandIntent | void;
 
 const CLASSIC = new Set<ClassicDotName>(['pa', 'he', 'fo', 'lm', 'rm', 'cp']);
@@ -119,6 +166,47 @@ export function isRecognized(dot: ParsedDot): boolean {
   return dot.kind !== 'unknown';
 }
 
+/**
+ * The directive that owns a line: a directive on that line wins, otherwise the
+ * nearest directive above it across blank lines, scoped to its own paragraph
+ * block. One rule for both the run bar and the request payload.
+ */
+export function directiveOnLineAbove(
+  text: string,
+  lineNumber: number,
+): Extract<ParsedDot, { kind: 'ai' | 'ghost' | 'custom' }> | null {
+  const lines = text.split('\n');
+  const lineText = (number: number): string => lines[number - 1] ?? '';
+
+  const onLine = parseLine(lineText(lineNumber), lineNumber);
+  if (onLine?.kind === 'ai' || onLine?.kind === 'ghost' || onLine?.kind === 'custom') {
+    return onLine;
+  }
+
+  // Walk up to the first line of the enclosing paragraph.
+  let first = lineNumber;
+  while (first > 1 && !isParagraphBoundary(lineText(first - 1))) first -= 1;
+
+  // The owning directive is the nearest dot line above it, across blank lines.
+  let above = first - 1;
+  while (above >= 1 && lineText(above).trim() === '') above -= 1;
+  if (above < 1) return null;
+
+  const parsed = parseLine(lineText(above), above);
+  return parsed?.kind === 'ai' || parsed?.kind === 'ghost' || parsed?.kind === 'custom'
+    ? parsed
+    : null;
+}
+
+/**
+ * A dot line is an instruction, never prose, so it bounds a paragraph the same
+ * way a blank line does. Without this, a directive directly above the text it
+ * targets is swallowed into the target range and replaced on accept.
+ */
+function isParagraphBoundary(line: string): boolean {
+  return line.trim() === '' || parseLine(line, 0) !== null;
+}
+
 function paragraphAt(text: string, offset: number, minLine = 1): TextRange | null {
   const line = lineAt(text, offset);
   if (line.text.trim() === '') return null;
@@ -127,8 +215,8 @@ function paragraphAt(text: string, offset: number, minLine = 1): TextRange | nul
   let first = line.number;
   let last = line.number;
 
-  while (first > minLine && (lines[first - 2] ?? '').trim() !== '') first -= 1;
-  while (last < lines.length && (lines[last] ?? '').trim() !== '') last += 1;
+  while (first > minLine && !isParagraphBoundary(lines[first - 2] ?? '')) first -= 1;
+  while (last < lines.length && !isParagraphBoundary(lines[last] ?? '')) last += 1;
 
   const from = lineStartAt(text, first);
   const to = lineEndAt(text, last);
@@ -147,15 +235,15 @@ export function resolveAiTarget(
   }
 
   const line = lineAt(text, cursor);
-  const parsed = parseLine(line.text, line.number);
+  const parsed = parseLine(line.text, line.number) ?? directiveOnLineAbove(text, line.number);
 
   if (parsed?.kind === 'ai') {
     const lines = text.split('\n');
-    for (let number = line.number + 1; number <= lines.length; number += 1) {
+    for (let number = parsed.line + 1; number <= lines.length; number += 1) {
       const candidate = lines[number - 1] ?? '';
       if (parseLine(candidate, number)) continue;
       if (candidate.trim() !== '') {
-        return paragraphAt(text, lineStartAt(text, number), line.number + 1);
+        return paragraphAt(text, lineStartAt(text, number), parsed.line + 1);
       }
     }
     return null;
@@ -170,5 +258,5 @@ export function resolveGhostInsertion(text: string, directiveLine: number): Ghos
   const safeLine = Math.max(1, Math.min(lines.length, directiveLine));
   const line = lineAt(text, lineStartAt(text, safeLine));
   const anchor = line.to < text.length ? line.to + 1 : text.length;
-  return { anchor, context: text.slice(0, line.from) };
+  return { anchor, context: tailWindow(text.slice(0, line.from)) };
 }

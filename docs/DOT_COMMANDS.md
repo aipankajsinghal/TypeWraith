@@ -79,7 +79,7 @@ For `.ghost`:
 
 ## Export
 
-- **Markdown:** directives and formatting commands stripped; `.pa` becomes `---`; unknown dot lines preserved.
+- **Markdown:** directives and formatting commands stripped; `.pa` becomes `---`, padded with blank lines so it renders as a horizontal rule and never as a setext heading underline; unknown dot lines preserved.
 - **Plain text:** directives stripped; `.pa` becomes a form feed; unknown dot lines preserved.
 - **Source:** every line preserved exactly, suitable for backup and re-import.
 

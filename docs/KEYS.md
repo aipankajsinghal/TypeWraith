@@ -6,6 +6,9 @@ Compatible is the default mode. Classic uses the historical bindings where the
 browser or OS does not reserve them. `^V` is never bound, so system paste stays
 intact; overwrite toggles with the Insert key only.
 
+The arrow keys are not bound by the command engine: they follow soft-wrapped
+visual rows (Shift extends the selection). `^E`/`^X` move by logical line.
+
 ## Compatible (default)
 
 ### cursor
@@ -13,13 +16,9 @@ intact; overwrite toggles with the Insert key only.
 | Keys | Command | Notes |
 |------|---------|-------|
 | ^E | Move cursor up | P0 |
-| Up | Move cursor up (arrow) | P0 |
 | ^X | Move cursor down | P0 |
-| Down | Move cursor down (arrow) | P0 |
 | ^S | Move cursor left | P0 |
-| Left | Move cursor left (arrow) | P0 |
 | ^D | Move cursor right | P0 |
-| Right | Move cursor right (arrow) | P0 |
 | ^A | Move to previous word | P0 |
 | ^F | Move to next word | P0 |
 | Alt+R | Page up (compatible) | P0 |
@@ -93,13 +92,9 @@ intact; overwrite toggles with the Insert key only.
 | Keys | Command | Notes |
 |------|---------|-------|
 | ^E | Move cursor up | P0 |
-| Up | Move cursor up (arrow) | P0 |
 | ^X | Move cursor down | P0 |
-| Down | Move cursor down (arrow) | P0 |
 | ^S | Move cursor left | P0 |
-| Left | Move cursor left (arrow) | P0 |
 | ^D | Move cursor right | P0 |
-| Right | Move cursor right (arrow) | P0 |
 | ^A | Move to previous word | P0 |
 | ^F | Move to next word | P0 |
 | ^R | Page up | P0 |

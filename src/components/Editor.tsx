@@ -1,9 +1,9 @@
 import { EditorSelection } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { streamAi } from '../ai/client';
-import { GhostController, type GhostPhase, type GhostRequest } from '../ai/ghost-text';
-import type { AiRunPayload } from '../commands/handlers/ai';
+import type { AiRequest } from '../ai/types';
+import type { GhostPhase } from '../ai/ghost-text';
+import { AiSession, buildAiRequest, type AiRunPayload } from '../ai/session';
 import { registerDefaultHandlers } from '../commands/handlers';
 import { listDirectives, directiveEntryAt, type DirectiveEntry } from '../commands/directives';
 import { formatCombo, resolveBindings } from '../commands/keymap';
@@ -19,9 +19,10 @@ import {
 } from '../editor/state';
 import { downloadText } from '../export/download';
 import { exportMarkdown, exportPlaintext, exportSource } from '../export/markdown';
+import { AutosaveSession } from '../storage/autosave-session';
 import { clearDraft, saveDraft } from '../storage/autosave';
-import type { DocumentRecord } from '../storage/db';
-import { commitDocument } from '../storage/documents';
+import type { DocumentRecord, SessionDraftRecord } from '../storage/db';
+import { commitDocument, createDocument, DocumentConflictError } from '../storage/documents';
 import { storageErrorMessage } from '../storage/persist';
 import { createSnapshot } from '../storage/snapshots';
 import ExportBar, { type ExportKind } from './ExportBar';
@@ -39,19 +40,18 @@ export interface EditorProps {
   document: DocumentRecord;
   preferences: Preferences;
   dirty: boolean;
+  recoveredDraft?: SessionDraftRecord;
   onPreferencesChange: (partial: Partial<Preferences>) => void;
-  onSaved: (document: DocumentRecord) => void;
+  onSaved: (document: DocumentRecord, stillDirty: boolean) => void;
   onSaveDone: () => void;
   onQuit: () => void;
 }
-
-const DRAFT_DELAY_MS = 5_000;
-const SNAPSHOT_INTERVAL_MS = 120_000;
 
 export default function Editor({
   document: docRecord,
   preferences,
   dirty,
+  recoveredDraft,
   onPreferencesChange,
   onSaved,
   onSaveDone,
@@ -73,6 +73,8 @@ export default function Editor({
     focus: preferences.focusMode,
     typewriter: preferences.typewriterMode,
   });
+  const [approval, setApproval] = useState<{ request: AiRequest; send: () => void } | null>(null);
+  const approvalRef = useRef<HTMLDialogElement>(null);
   const [aiState, setAiState] = useState<GhostPhase>('idle');
   const [ghostCard, setGhostCard] = useState<{
     original: string;
@@ -97,8 +99,8 @@ export default function Editor({
   }, [prefs]);
 
   useEffect(() => {
-    dirtyRef.current = dirty;
-  }, [dirty]);
+    if (approval) approvalRef.current?.showModal();
+  }, [approval]);
 
   const applyPreferences = useCallback(
     (partial: Partial<Preferences>) => {
@@ -170,36 +172,31 @@ export default function Editor({
     if (!hostRef.current) return;
 
     const registry = registerDefaultHandlers(new CommandRegistry());
-    const ghost = new GhostController();
-    let abort: AbortController | null = null;
-    let draftTimer: ReturnType<typeof setTimeout> | null = null;
-    let snapshotTimer: ReturnType<typeof setInterval> | null = null;
+    const sessionId = crypto.randomUUID();
+    let saving = false;
+    let discarding = false;
     let outlineTimer: ReturnType<typeof setTimeout> | null = null;
 
+    const autosave = new AutosaveSession({
+      docId: docRecord.id,
+      text: () => viewRef.current?.state.doc.toString() ?? '',
+      baseRev: () => committedRevRef.current,
+      saveDraft: (id, text, rev) => saveDraft(id, text, rev, Date.now(), sessionId),
+      createSnapshot,
+      onError: (error) => setMessage(storageErrorMessage(error)),
+    });
+
+    // A scheduled edit means unsaved work; the flag drives the quit prompt.
     const scheduleDraft = (): void => {
       dirtyRef.current = true;
-      if (draftTimer) clearTimeout(draftTimer);
-      draftTimer = setTimeout(() => {
-        const view = viewRef.current;
-        if (!view) return;
-        void saveDraft(docRecord.id, view.state.doc.toString(), committedRevRef.current).catch(
-          (error: unknown) => setMessage(storageErrorMessage(error)),
-        );
-      }, DRAFT_DELAY_MS);
+      autosave.scheduleDraft();
     };
 
     // IndexedDB writes cannot be awaited while the page is being torn down, but
     // starting one here is far better than losing the last few seconds of work.
     const flushDraft = (): void => {
-      const view = viewRef.current;
-      if (!view || !dirtyRef.current) return;
-      if (draftTimer) {
-        clearTimeout(draftTimer);
-        draftTimer = null;
-      }
-      void saveDraft(docRecord.id, view.state.doc.toString(), committedRevRef.current).catch(
-        () => undefined,
-      );
+      if (!dirtyRef.current || discarding) return;
+      void autosave.flushDraft();
     };
 
     const onPageHide = (): void => flushDraft();
@@ -224,140 +221,92 @@ export default function Editor({
         }));
     };
 
-    const rejectGhost = (): void => {
-      abort?.abort();
-      abort = null;
-      ghost.cancel();
-      viewRef.current?.dispatch({ effects: setGhostEffect.of(null) });
-      setGhostCard(null);
-      setAiState('idle');
-      setMessage('AI suggestion rejected');
-    };
-
-    const acceptGhost = (): void => {
-      const acceptance = ghost.accept();
-      if (!acceptance) {
-        setMessage('No AI suggestion to accept');
-        return;
-      }
-
-      abort?.abort();
-      abort = null;
-      const view = viewRef.current;
-      if (!view) return;
-
-      const { request, text } = acceptance;
-      view.dispatch({ effects: setGhostEffect.of(null) });
-      view.dispatch({
-        changes: [
-          {
-            from: request.from,
-            to: request.type === 'insert' ? request.from : request.to,
-            insert: text,
-          },
-        ],
-        selection: EditorSelection.single(request.from + text.length),
-        userEvent: 'ai.accept',
-      });
-      setGhostCard(null);
-      setAiState('idle');
-      setMessage('AI accepted — ^U to undo');
-    };
-
-    const startAi = (payload: AiRunPayload): void => {
-      const view = viewRef.current;
-      if (!view) return;
-
-      const request: GhostRequest = {
-        requestId: crypto.randomUUID(),
-        type: payload.type,
-        from: payload.from,
-        to: payload.to,
-        instruction: payload.instruction,
-        originalText: payload.originalText,
-        docChangeSeq: view.state.field(docVersionField),
-      };
-
-      if (!ghost.begin(request)) {
-        setMessage('AI request already in progress');
-        return;
-      }
-
-      const controller = new AbortController();
-      abort = controller;
-      setGhostCard({ original: payload.originalText, suggestion: '', type: payload.type });
-      setAiState('requested');
-      setMessage('AI: requesting…');
-
-      const sourceText =
-        payload.directive === 'ghost' ? (payload.context ?? '') : payload.originalText;
-      const bodyText = sourceText.trim() === '' ? '(empty document)' : sourceText;
-
-      void streamAi(
-        {
-          directive: payload.directive,
-          instruction: payload.instruction,
-          text: bodyText,
-          context: payload.context,
-          type: payload.type,
-          words: payload.words,
-        },
-        {
-          signal: controller.signal,
-          onDelta: (text) => {
-            ghost.append(text);
-            const snapshot = ghost.snapshot;
-            const request = snapshot.request;
-            if (viewRef.current && request) {
-              viewRef.current.dispatch({
-                effects: setGhostEffect.of({
-                  from: request.from,
-                  to: request.to,
-                  text: snapshot.text,
-                  type: request.type,
-                }),
-              });
-            }
-            if (request) {
-              setGhostCard({
-                original: request.originalText,
-                suggestion: snapshot.text,
-                type: request.type,
-              });
-            }
-            setAiState('streaming');
-            setMessage('AI: streaming…');
-          },
-        },
-      )
-        .then(() => {
-          if (controller.signal.aborted) return;
-          ghost.finish();
-          setAiState(ghost.snapshot.phase);
-          setMessage('AI: ready — accept or Esc');
-        })
-        .catch((error: unknown) => {
-          if (controller.signal.aborted) return;
-          ghost.fail(error instanceof Error ? error.message : String(error));
-          viewRef.current?.dispatch({ effects: setGhostEffect.of(null) });
-          setGhostCard(null);
-          setAiState('error');
-          setMessage(`AI error: ${error instanceof Error ? error.message : String(error)}`);
+    const ai = new AiSession({
+      docText: () => viewRef.current?.state.doc.toString() ?? '',
+      docVersion: () => viewRef.current?.state.field(docVersionField) ?? 0,
+      setGhost: (decoration) => {
+        viewRef.current?.dispatch({ effects: setGhostEffect.of(decoration) });
+      },
+      applyChange: (change, caret) => {
+        viewRef.current?.dispatch({
+          changes: [change],
+          selection: EditorSelection.single(caret),
+          userEvent: 'ai.accept',
         });
-    };
+      },
+      emit: (state) => {
+        setAiState(state.phase);
+        setGhostCard(state.card);
+        if (state.message !== null) setMessage(state.message);
+      },
+    });
 
     const saveDocument = async (after?: () => void): Promise<void> => {
       const view = viewRef.current;
-      if (!view) return;
+      if (!view || saving || discarding) return;
+      saving = true;
+      const generation = view.state.field(docVersionField);
+      const content = view.state.doc.toString();
+      autosave.cancelPendingDraft();
       try {
-        const updated = await commitDocument(docRecord.id, view.state.doc.toString());
+        const updated = await commitDocument(
+          docRecord.id,
+          content,
+          Date.now(),
+          committedRevRef.current,
+          sessionId,
+          recoveredDraft,
+        );
         committedRevRef.current = updated.committedRev;
-        dirtyRef.current = false;
-        onSaved(updated);
-        setMessage('Saved');
-        after?.();
+        const stillDirty = view.state.field(docVersionField) !== generation;
+        dirtyRef.current = stillDirty;
+        onSaved(updated, stillDirty);
+        if (stillDirty) {
+          await autosave.flushDraft();
+          setMessage('Saved earlier version. Newer edits still need saving.');
+        } else {
+          autosave.cancelPendingDraft();
+          setMessage('Saved');
+          after?.();
+        }
       } catch (error) {
-        setMessage(storageErrorMessage(error));
+        dirtyRef.current = true;
+        await autosave.flushDraft();
+        if (!(error instanceof DocumentConflictError)) {
+          setMessage(storageErrorMessage(error));
+          return;
+        }
+        setMessage('Document changed elsewhere. Your edits are still open.');
+        if (
+          !window.confirm(
+            'This document changed elsewhere. Save your current edits as a separate copy?',
+          )
+        )
+          return;
+        const copyGeneration = view.state.field(docVersionField);
+        try {
+          const copy = await createDocument(
+            view.state.doc.toString(),
+            `Recovered — ${docRecord.title}`,
+          );
+          if (view.state.field(docVersionField) === copyGeneration) {
+            autosave.cancelPendingDraft();
+            dirtyRef.current = false;
+            await clearDraft(docRecord.id, sessionId);
+            if (view.state.field(docVersionField) === copyGeneration) {
+              setMessage('Saved a separate copy.');
+              onSaved(copy, false);
+              after?.();
+              return;
+            }
+            await autosave.flushDraft();
+          }
+          setMessage('Saved a separate copy. Newer edits are still open.');
+        } catch (copyError) {
+          setMessage(storageErrorMessage(copyError));
+        }
+      } finally {
+        saving = false;
       }
     };
 
@@ -369,22 +318,52 @@ export default function Editor({
       onPreferences: applyPreferences,
       onEffect: (effect: string, payload?: unknown) => {
         if (effect === 'ai-run') {
-          startAi(payload as AiRunPayload);
+          if (import.meta.env.MODE === 'rollback') {
+            setMessage('AI is disabled in this recovery build.');
+            return;
+          }
+          const run = payload as AiRunPayload;
+          const view = viewRef.current;
+          if (!view) return;
+          const generation = view.state.field(docVersionField);
+          setApproval({
+            request: buildAiRequest(run),
+            send: () => {
+              view.focus();
+              if (view.state.field(docVersionField) === generation) ai.start(run);
+              else setMessage('The document changed. Review the AI request again.');
+            },
+          });
         } else if (effect === 'ghost-accept') {
-          acceptGhost();
+          ai.accept();
         } else if (effect === 'ghost-reject') {
-          rejectGhost();
+          ai.reject();
         } else if (effect === 'save') {
           void saveDocument();
         } else if (effect === 'save-and-exit') {
           void saveDocument(onSaveDone);
         } else if (effect === 'quit') {
+          if (saving || discarding) return;
           if (
             !dirtyRef.current ||
             window.confirm('Discard uncommitted changes since the last save?')
           ) {
-            void clearDraft(docRecord.id);
-            onQuit();
+            discarding = true;
+            autosave.cancelPendingDraft();
+            const view = viewRef.current;
+            const generation = view?.state.field(docVersionField);
+            void clearDraft(docRecord.id, sessionId)
+              .then(() => {
+                if (view?.state.field(docVersionField) === generation) onQuit();
+                else void autosave.flushDraft();
+              })
+              .catch((error: unknown) => {
+                setMessage(storageErrorMessage(error));
+                void autosave.flushDraft();
+              })
+              .finally(() => {
+                discarding = false;
+              });
           } else {
             setMessage('Quit cancelled');
           }
@@ -428,14 +407,7 @@ export default function Editor({
             setOutlineText(view.state.doc.toString());
           }, 150);
         }
-        if (ghost.invalidateIfStale(view.state.field(docVersionField))) {
-          abort?.abort();
-          abort = null;
-          view.dispatch({ effects: setGhostEffect.of(null) });
-          setGhostCard(null);
-          setAiState('idle');
-          setMessage('Suggestion is stale; run the directive again');
-        }
+        ai.invalidateIfStale(view.state.field(docVersionField));
       },
       onPrefixMenu: (prefix, combos) => setMenu({ prefix, options: optionsFor(combos) }),
       onPrefixHide: () => setMenu(null),
@@ -450,16 +422,11 @@ export default function Editor({
         setTypewriterEffect.of(prefsRef.current.typewriterMode),
       ],
     });
-    snapshotTimer = setInterval(() => {
-      const view = viewRef.current;
-      if (!view || !dirtyRef.current) return;
-      void createSnapshot(docRecord.id, view.state.doc.toString()).catch(() => undefined);
-    }, SNAPSHOT_INTERVAL_MS);
+    autosave.startSnapshots();
 
     return () => {
-      abort?.abort();
-      if (draftTimer) clearTimeout(draftTimer);
-      if (snapshotTimer) clearInterval(snapshotTimer);
+      ai.dispose();
+      autosave.dispose();
       if (outlineTimer) clearTimeout(outlineTimer);
       window.removeEventListener('pagehide', onPageHide);
       document.removeEventListener('visibilitychange', onVisibility);
@@ -470,6 +437,8 @@ export default function Editor({
   }, [
     applyPreferences,
     docRecord.id,
+    docRecord.title,
+    recoveredDraft,
     onQuit,
     onSaveDone,
     onSaved,
@@ -508,11 +477,13 @@ export default function Editor({
         onToggleOutline={toggleOutline}
       />
       <StatusBar status={status} fileName={docRecord.title} aiState={aiState} message={message} />
-      <DirectiveRunBar
-        entry={activeDirective}
-        aiState={aiState}
-        onRun={() => runDirectiveRef.current()}
-      />
+      {import.meta.env.MODE !== 'rollback' ? (
+        <DirectiveRunBar
+          entry={activeDirective}
+          aiState={aiState}
+          onRun={() => runDirectiveRef.current()}
+        />
+      ) : null}
       <div className="flex min-h-0 flex-1">
         <div ref={hostRef} className="min-h-0 flex-1 overflow-hidden" data-testid="editor" />
         {outlineOpen ? (
@@ -526,6 +497,50 @@ export default function Editor({
           type={ghostCard.type}
           streaming={aiState === 'requested' || aiState === 'streaming'}
         />
+      ) : null}
+      {approval ? (
+        <dialog
+          ref={approvalRef}
+          aria-labelledby="ai-review-heading"
+          className="m-auto max-h-[90vh] w-[min(42rem,94vw)] overflow-auto border border-(--fg) bg-(--bg) p-5 text-(--fg) backdrop:bg-black/80"
+          onCancel={() => setApproval(null)}
+        >
+          <h2 id="ai-review-heading" className="text-lg">
+            Review text to send to AI
+          </h2>
+          <p className="my-2 text-sm">
+            The AI gateway sends the text below to Cloudflare Workers AI on the hosted service.
+          </p>
+          <p className="text-sm">Instruction</p>
+          <pre className="mb-2 whitespace-pre-wrap break-words">{approval.request.instruction}</pre>
+          {approval.request.words !== undefined ? (
+            <p className="text-sm">Requested words: {approval.request.words}</p>
+          ) : null}
+          <p className="text-sm">Text</p>
+          <pre
+            data-testid="ai-outgoing-text"
+            className="max-h-64 overflow-auto whitespace-pre-wrap break-words border border-(--dim) p-2"
+            tabIndex={0}
+          >
+            {approval.request.text}
+          </pre>
+          <div className="mt-4 flex gap-3">
+            <button type="button" className="border px-3 py-1" onClick={() => setApproval(null)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="border px-3 py-1"
+              onClick={() => {
+                approvalRef.current?.close();
+                setApproval(null);
+                approval.send();
+              }}
+            >
+              Send to AI
+            </button>
+          </div>
+        </dialog>
       ) : null}
       {menu ? <PrefixMenu prefix={menu.prefix} options={menu.options} /> : null}
       {previewText !== null ? (

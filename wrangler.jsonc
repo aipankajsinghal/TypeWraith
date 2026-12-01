@@ -11,14 +11,13 @@
   "ai": {
     "binding": "AI",
   },
-  "kv_namespaces": [
-    {
-      "binding": "RATE_LIMIT",
-      "id": "02841dbb604b4fe1b55949b8418fc16f",
-    },
-  ],
+  "durable_objects": {
+    "bindings": [{ "name": "INFERENCE_BUDGET", "class_name": "InferenceBudget" }],
+  },
+  "migrations": [{ "tag": "inference-budget-v1", "new_sqlite_classes": ["InferenceBudget"] }],
   "vars": {
     "AI_PROVIDER": "workers-ai",
+    "AI_DAILY_REQUEST_LIMIT": "50",
     "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "ALLOWED_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173,https://typewraith.championsprep.fyi,https://typewraith.techadmin-e9e.workers.dev",
   },

@@ -4,7 +4,8 @@ export interface Env {
   AI?: {
     run(model: string, input: unknown): Promise<unknown>;
   };
-  RATE_LIMIT?: KVNamespace;
+  INFERENCE_BUDGET?: DurableObjectNamespace;
+  AI_DAILY_REQUEST_LIMIT?: string;
   AI_PROVIDER?: string;
   AI_MODEL?: string;
   ALLOWED_ORIGINS?: string;

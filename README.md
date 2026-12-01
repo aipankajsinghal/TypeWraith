@@ -72,29 +72,54 @@ React shell
 
 The command engine, dot parser, and ghost state machine never import React or CodeMirror. A repository check enforces that boundary.
 
-## Run
+## Run from a clean checkout
 
-Requires Node 22 or newer.
+Use Node.js 24, the version used in CI. The local mock produces a fixed
+suggestion and runs without a Cloudflare account or an AI key.
 
 ```bash
-npm install
-npm run dev          # Vite dev server
-npm run verify       # typecheck + lint + unit/property tests
-npm run test:e2e     # Playwright, Chromium
-npm run build        # production build
-npm run preview      # production preview
+npm ci
+npm run build
+npm run worker:dev -- --local --var AI_PROVIDER:mock --var AI_DAILY_REQUEST_LIMIT:0
+```
+
+Open `http://localhost:8787` in a desktop browser. Use `npm run dev` instead for
+editor development with hot reload. Vite proxies AI requests to the local
+Worker on port 8787 when it is running.
+
+### Try a rewrite
+
+Click **Skip**, choose **New document**, and paste these lines.
+
+```text
+.ai tighten
+The midnight train arrived in the station at exactly twelve o’clock.
+```
+
+Put the cursor on `.ai tighten`, click **Run directive**, review the text, and
+click **Send to AI**. When the suggestion is ready, press **Alt+K**, then **G** to
+accept it. Press **Alt+K**, then **S** to save. Reload and reopen
+**UNTITLED.TXT** to see the saved text. The hosted demo uses Workers AI.
+
+### Run the checks
+
+```bash
+npm run typecheck
+npm run lint
+npm run test:unit -- --pool=threads --maxWorkers=2
+npx playwright install chromium
+npm run test:e2e
 ```
 
 ## Deploy
 
-Cloudflare serves the SPA as Workers static assets and routes `/v1/*` to the AI gateway Worker. Step-by-step, bindings, and the GitHub Actions flow are in [`docs/README.md`](docs/README.md#deployment).
+With dependencies installed and Wrangler signed in, build and publish the hackathon demo in one command.
 
 ```bash
-npm run build
-npm run deploy       # wrangler deploy
+npm run deploy
 ```
 
-CI is in `.github/workflows/ci.yml`; deployment is in `.github/workflows/deploy.yml` and expects `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
+The hackathon demo includes hosted AI with 50 shared requests per UTC day. The optional GitHub **Deploy** workflow runs the same command when started manually with Cloudflare secrets configured. [Deployment and recovery notes](docs/README.md#deployment)
 
 ## How Kiro was used
 - **Specs:** a requirements-first feature spec (180+ criteria, 117 subtasks) and a bugfix spec from a 20-finding audit.
@@ -106,10 +131,9 @@ CI is in `.github/workflows/ci.yml`; deployment is in `.github/workflows/deploy.
 Full write-up with evidence: [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md).
 ## Known limitations
 
-- The app is deployed on Cloudflare; spending caps and hardened provider error mapping are still pending.
-- Multi-tab editing is not coordinated; last write wins.
+- A stale tab is asked to save its edits as a separate copy. TypeWraith does not merge edits across tabs.
 - IndexedDB may be evicted; export is the durable backup.
-- The Worker is unauthenticated and rate limiting is best-effort.
+- Public AI shares a daily request allowance across both hostnames and limits each source IP to 20 requests per minute.
 - Classic fullscreen capture requires the Keyboard Lock API (Chromium only).
 - Snapshot browser, ruler, find/replace, DOCX/EPUB import, and MailMerge are P1/Phase 2.
 

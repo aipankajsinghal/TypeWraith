@@ -12,7 +12,8 @@ test.describe('directive run control', () => {
     await page.route('**/v1/ai/stream', (route) =>
       route.fulfill({ status: 200, contentType: 'text/event-stream', body: SSE }),
     );
-    await openNewDocument(page, '.ai tighten\nOld paragraph text.\n\n');
+    await openNewDocument(page);
+    await page.locator('.cm-content').fill('.ai tighten\nOld paragraph text.\n\n');
 
     await page.locator('.cm-line', { hasText: '.ai tighten' }).click();
     await expect(page.getByTestId('directive-bar')).toContainText('.ai tighten');
@@ -20,6 +21,7 @@ test.describe('directive run control', () => {
     await expect(page.getByTestId('run-directive')).toBeEnabled();
 
     await page.getByTestId('run-directive').click();
+    await page.getByRole('button', { name: 'Send to AI' }).click();
     await expect(page.getByTestId('directive-hint')).toContainText('Ready');
     await expect(page.getByTestId('ghost-diff')).toBeVisible();
 
@@ -39,5 +41,32 @@ test.describe('directive run control', () => {
     await expect(page.getByTestId('directive-bar')).toContainText('.ai tighten');
     await expect(page.getByTestId('run-directive')).toBeDisabled();
     await expect(page.getByTestId('directive-hint')).toContainText('Add a paragraph');
+  });
+});
+test('reviews the full continuation text before transferring it once (TW-03)', async ({ page }) => {
+  let requests = 0;
+  let outgoing: unknown;
+  await page.route('**/v1/ai/stream', (route) => {
+    requests += 1;
+    outgoing = route.request().postDataJSON();
+    return route.fulfill({ status: 503 });
+  });
+  const prose = 'First private paragraph.\n\nSecond private paragraph.';
+  await openNewDocument(page, `${prose}\n\n.ghost 20`);
+  const run = page.getByTestId('run-directive');
+  await run.click();
+  await expect(page.getByRole('dialog')).toContainText('Cloudflare Workers AI');
+  await expect(page.getByTestId('ai-outgoing-text')).toHaveText(prose);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(requests).toBe(0);
+  await run.click();
+  await page.getByRole('button', { name: 'Send to AI' }).click();
+  await expect.poll(() => requests).toBe(1);
+  expect(outgoing).toEqual({
+    directive: 'ghost',
+    instruction: 'continue',
+    text: prose,
+    type: 'insert',
+    words: 20,
   });
 });

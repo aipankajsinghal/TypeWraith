@@ -52,4 +52,18 @@ describe('backup and restore', () => {
       'different TypeWraith version',
     );
   });
+
+  it('is idempotent for snapshots when the same backup is imported twice (A-010)', async () => {
+    const document = await createDocument('text', 'A.TXT', 1_000);
+    await createSnapshot(document.id, 'snap-1', 1_100);
+    await createSnapshot(document.id, 'snap-2', 1_200);
+
+    const backup = parseBackup(serializeBackup(await createBackup()));
+    await restoreBackup(backup);
+    await restoreBackup(backup);
+    await restoreBackup(backup);
+
+    const snapshots = await listSnapshots(document.id);
+    expect(snapshots.map((snapshot) => snapshot.content)).toEqual(['snap-2', 'snap-1']);
+  });
 });

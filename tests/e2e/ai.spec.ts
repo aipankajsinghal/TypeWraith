@@ -19,6 +19,7 @@ async function openWithDirective(page: import('@playwright/test').Page) {
 async function runDirective(page: import('@playwright/test').Page) {
   await page.keyboard.press('Alt+o');
   await page.keyboard.press('a');
+  await page.getByRole('button', { name: 'Send to AI' }).click();
 }
 
 test.describe('AI ghost text', () => {
@@ -77,6 +78,73 @@ test.describe('AI ghost text', () => {
     await expect(page.locator('.cm-content')).toContainText('A tighter, clearer version.');
     await page.keyboard.press('Control+u');
     await expect(page.locator('.cm-content')).not.toContainText('A tighter, clearer version.');
+  });
+
+  test('keeps an accepted continuation on its own line (A-002)', async ({ page }) => {
+    await page.route('**/v1/ai/stream', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/event-stream', body: SSE }),
+    );
+    // No trailing newline after the directive: the natural state after typing it.
+    await openNewDocument(page, 'Opening line.\n\n.ghost 20');
+
+    await runDirective(page);
+    await expect(page.getByTestId('status-ai')).toHaveText('AI ready');
+    await page.keyboard.press('Alt+k');
+    await page.keyboard.press('g');
+
+    const lines = (await page.locator('.cm-content').innerText()).split('\n');
+    expect(lines).toContain('A tighter, clearer version.');
+    // The directive line must stay intact rather than fusing with the insert.
+    expect(lines).toContain('.ghost 20');
+  });
+
+  test('replaces only the paragraph, leaving the directive above it (A-003)', async ({ page }) => {
+    await page.route('**/v1/ai/stream', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/event-stream', body: SSE }),
+    );
+    // Directive directly above the prose with no blank line: the documented layout.
+    await openNewDocument(page, '.ai tighten\nOld paragraph text.');
+
+    // Put the caret inside the paragraph, not on the directive line.
+    await page.locator('.cm-line', { hasText: 'Old paragraph' }).click();
+    await expect(page.getByTestId('directive-target')).toContainText('Old paragraph text.');
+
+    await runDirective(page);
+    await expect(page.getByTestId('status-ai')).toHaveText('AI ready');
+    await page.keyboard.press('Alt+k');
+    await page.keyboard.press('g');
+
+    const content = page.locator('.cm-content');
+    await expect(content).toContainText('A tighter, clearer version.');
+    await expect(content).not.toContainText('Old paragraph text.');
+    // The directive itself must survive the accept.
+    await expect(content).toContainText('.ai tighten');
+  });
+
+  test('stays silent when Escape is pressed with no AI activity (A-020)', async ({ page }) => {
+    await openNewDocument(page, 'Just prose.');
+
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+
+    // Escape must not claim a rejection that never happened, and must not
+    // touch the document or the AI state.
+    await expect(page.getByTestId('status-ai')).toHaveText('AI idle');
+    await expect(page.getByTestId('status')).not.toContainText('rejected');
+    await expect(page.locator('.cm-content')).toContainText('Just prose.');
+  });
+
+  test('still reports a rejection when a suggestion is live', async ({ page }) => {
+    await page.route('**/v1/ai/stream', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/event-stream', body: SSE }),
+    );
+    await openNewDocument(page, '.ghost 20\n');
+    await runDirective(page);
+    await expect(page.getByTestId('status-ai')).toHaveText('AI ready');
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('status')).toContainText('rejected');
+    await expect(page.getByTestId('status-ai')).toHaveText('AI idle');
   });
 
   test('runs again after a failed request instead of getting stuck', async ({ page }) => {

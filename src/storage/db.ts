@@ -1,4 +1,11 @@
 import Dexie, { type Table } from 'dexie';
+import {
+  importRollbackDraft,
+  LEGACY_DRAFT_SESSION,
+  mirrorDraftForRollback,
+} from './draft-compatibility';
+
+export { LEGACY_DRAFT_SESSION } from './draft-compatibility';
 
 export interface DocumentRecord {
   id: string;
@@ -23,6 +30,16 @@ export interface DraftRecord {
   content: string;
   updatedAt: number;
   baseRev: number;
+  /** Set when the user declined recovery; the draft is discarded after a grace period. */
+  declinedAt?: number;
+}
+
+export interface SessionDraftRecord extends DraftRecord {
+  sessionId: string;
+}
+
+export interface RollbackDraftRecord extends DraftRecord {
+  mirroredSession?: string;
 }
 
 export interface PreferenceRecord {
@@ -33,7 +50,8 @@ export interface PreferenceRecord {
 export class TypeWraithDatabase extends Dexie {
   documents!: Table<DocumentRecord, string>;
   snapshots!: Table<SnapshotRecord, number>;
-  drafts!: Table<DraftRecord, string>;
+  drafts!: Table<RollbackDraftRecord, string>;
+  sessionDrafts!: Table<SessionDraftRecord, [string, string]>;
   preferences!: Table<PreferenceRecord, string>;
 
   constructor(name = 'typewraith') {
@@ -44,6 +62,28 @@ export class TypeWraithDatabase extends Dexie {
       drafts: 'docId, updatedAt',
       preferences: 'key',
     });
+    this.version(2)
+      .stores({ sessionDrafts: '[docId+sessionId], docId' })
+      .upgrade(async (transaction) => {
+        const drafts: DraftRecord[] = await transaction.table('drafts').toArray();
+        await transaction
+          .table('sessionDrafts')
+          .bulkAdd(drafts.map((draft) => ({ ...draft, sessionId: LEGACY_DRAFT_SESSION })));
+      });
+    this.version(3).stores({ drafts: null });
+    this.version(4)
+      .stores({ drafts: 'docId, updatedAt' })
+      .upgrade(async (transaction) => {
+        const documents = await transaction.table<DocumentRecord, string>('documents').toArray();
+        const rollbackDrafts = transaction.table<RollbackDraftRecord, string>('drafts');
+        const sessionDrafts = transaction.table<SessionDraftRecord, [string, string]>(
+          'sessionDrafts',
+        );
+        for (const document of documents) {
+          await importRollbackDraft(document.id, rollbackDrafts, sessionDrafts);
+          await mirrorDraftForRollback(document, rollbackDrafts, sessionDrafts);
+        }
+      });
   }
 }
 

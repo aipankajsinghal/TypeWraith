@@ -29,5 +29,9 @@ test.describe('dot commands and export', () => {
     expect(content).toContain('---');
     expect(content).toContain('.unknown keep');
     expect(content).not.toContain('.ai tighten');
+
+    // A .pa directly under text must not become a setext heading underline (A-017).
+    expect(content).not.toMatch(/[^\n]\n---/);
+    expect(content).toContain('\n\n---\n\n');
   });
 });

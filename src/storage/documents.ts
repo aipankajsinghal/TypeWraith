@@ -1,4 +1,5 @@
-import { db, type DocumentRecord } from './db';
+import { db, LEGACY_DRAFT_SESSION, type DocumentRecord, type SessionDraftRecord } from './db';
+import { clearRecoveredDraft, updateDrafts } from './autosave';
 
 export const DEFAULT_TITLE = 'UNTITLED.TXT';
 
@@ -36,14 +37,21 @@ export async function createDocument(
   return document;
 }
 
+export class DocumentConflictError extends Error {}
+
 export async function commitDocument(
   id: string,
   content: string,
-  now = Date.now(),
+  now: number,
+  expectedRev: number,
+  sessionId = LEGACY_DRAFT_SESSION,
+  recoveredDraft?: SessionDraftRecord,
 ): Promise<DocumentRecord> {
-  return db.transaction('rw', db.documents, db.drafts, async () => {
+  return updateDrafts(id, async () => {
     const document = await db.documents.get(id);
-    if (!document) throw new Error(`Document not found: ${id}`);
+    if (!document || document.committedRev !== expectedRev) {
+      throw new DocumentConflictError('This document was changed or removed elsewhere.');
+    }
 
     const committed: DocumentRecord = {
       ...document,
@@ -53,15 +61,17 @@ export async function commitDocument(
       committedRev: document.committedRev + 1,
     };
     await db.documents.put(committed);
-    await db.drafts.delete(id);
+    await db.sessionDrafts.delete([id, sessionId]);
+    if (recoveredDraft?.docId === id) await clearRecoveredDraft(recoveredDraft);
     return committed;
   });
 }
 
 export async function deleteDocument(id: string): Promise<void> {
-  await db.transaction('rw', db.documents, db.snapshots, db.drafts, async () => {
+  await db.transaction('rw', db.documents, db.snapshots, db.sessionDrafts, db.drafts, async () => {
     await db.documents.delete(id);
     await db.snapshots.where('docId').equals(id).delete();
+    await db.sessionDrafts.where('docId').equals(id).delete();
     await db.drafts.delete(id);
   });
 }

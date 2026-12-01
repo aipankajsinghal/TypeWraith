@@ -35,6 +35,7 @@ test.describe('preview and ghost diff', () => {
     await openWithDirective(page);
     await page.keyboard.press('Alt+o');
     await page.keyboard.press('a');
+    await page.getByRole('button', { name: 'Send to AI' }).click();
 
     await expect(page.getByTestId('ghost-diff')).toBeVisible();
     await expect(page.getByTestId('ghost-diff')).toContainText('A tighter');
@@ -52,6 +53,7 @@ test.describe('preview and ghost diff', () => {
     await openWithDirective(page);
     await page.keyboard.press('Alt+o');
     await page.keyboard.press('a');
+    await page.getByRole('button', { name: 'Send to AI' }).click();
     await expect(page.getByTestId('ghost-diff')).toBeVisible();
 
     await page.keyboard.press('Escape');

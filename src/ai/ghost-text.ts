@@ -24,6 +24,23 @@ export interface GhostAcceptance {
   text: string;
 }
 
+/**
+ * Insertions must not fuse into the directive line or the text below it.
+ * Returns the padded insert plus where the caret belongs.
+ */
+export function ghostInsertion(
+  docText: string,
+  anchor: number,
+  text: string,
+): { insert: string; caret: number } {
+  const at = Math.max(0, Math.min(docText.length, anchor));
+  const needsLeading = at > 0 && !text.startsWith('\n') && docText[at - 1] !== '\n';
+  const needsTrailing = at < docText.length && !text.endsWith('\n') && docText[at] !== '\n';
+  const prefix = needsLeading ? '\n' : '';
+  const suffix = needsTrailing ? '\n' : '';
+  return { insert: `${prefix}${text}${suffix}`, caret: at + prefix.length + text.length };
+}
+
 /** Pure suggestion lifecycle. No DOM and no network. */
 export class GhostController {
   private phase: GhostPhase = 'idle';
@@ -61,9 +78,15 @@ export class GhostController {
   }
 
   finish(): void {
-    if (this.phase === 'requested' || this.phase === 'streaming') {
-      this.phase = 'ready';
+    if (this.phase !== 'requested' && this.phase !== 'streaming') return;
+    // An empty answer must never be acceptable: accepting it would delete the
+    // target range and insert nothing.
+    if (this.text.trim() === '') {
+      this.phase = 'error';
+      this.error = 'The model returned no text.';
+      return;
     }
+    this.phase = 'ready';
   }
 
   fail(message: string): void {

@@ -5,7 +5,7 @@ import { openMenu } from './helpers';
 test('the menu explains local storage and exports a backup', async ({ page }) => {
   await openMenu(page);
   await expect(page.getByTestId('trust-note')).toHaveText(
-    'Your work stays in this browser. Export to keep a copy.',
+    'Documents are stored in this browser. Running an AI directive sends the text you approve to a remote service. Export to keep a copy.',
   );
 
   const downloadPromise = page.waitForEvent('download');

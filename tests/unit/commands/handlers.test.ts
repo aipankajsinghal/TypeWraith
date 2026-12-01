@@ -42,6 +42,25 @@ describe('default handlers', () => {
     expect(replace).toMatchObject({ kind: 'effect', effect: 'notice' });
   });
 
+  it('targets only the prose paragraph, not the directive above it (A-003)', async () => {
+    const text = '.ai tighten\nHello world\nsecond line';
+    const intent = await registry.run(
+      'aiRun',
+      context({
+        doc: { text, version: 0 },
+        selection: { from: text.indexOf('Hello'), to: text.indexOf('Hello') },
+      }),
+    );
+
+    expect(intent).toMatchObject({ kind: 'effect', effect: 'ai-run' });
+    const payload = (intent as { payload: { from: number; to: number; originalText: string } })
+      .payload;
+    expect(payload.originalText).toBe('Hello world\nsecond line');
+    expect(payload.from).toBe('.ai tighten\n'.length);
+    // The directive must survive an accept, so the range cannot start at 0.
+    expect(payload.from).toBeGreaterThan(0);
+  });
+
   async function run(id: string, ctx: CommandContext): Promise<CommandIntent> {
     return registry.run(id, ctx);
   }

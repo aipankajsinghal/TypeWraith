@@ -22,7 +22,7 @@ The `.config.kiro` file inside the bugfix spec is written by the Kiro IDE spec w
 - `requirements.md`: EARS-format user stories with 180+ acceptance criteria and stable IDs (`NFR-007-AC-6`, `CON-002-AC-4`). The IDs are what make later steps traceable.
 - `design.md`: architecture, module boundaries, the AI/SSE contract, the storage state machine and the deployment decision.
 - `tasks/`: one file per milestone (M0 to M7, plus a Phase 2 MailMerge file and a P1 backlog). Each subtask cites the requirement it satisfies.
-- `tasks.md`: generated from those files by `scripts/build-kiro-tasks.mjs` (`npm run tasks:build`). Kiro's task runner only sees checkboxes in `tasks.md`, and I wanted one checkbox per subtask instead of per milestone, so I split the source of truth from the generated view. Currently 108 of 117 subtasks are checked. The open ones are submission chores (video, blog, social post, demo rehearsal) and provider spending caps (`T-M4-18`).
+- `tasks.md`: generated from those files by `scripts/build-kiro-tasks.mjs` (`npm run tasks:build`). The generated list gives Kiro one checkbox per subtask. The checklist records the original build milestones. The release verification below covers the current submission build.
 
 The workflow was: revise requirements, design the module boundary, write subtasks, implement with tests, check the criteria off.
 
@@ -33,7 +33,7 @@ Reviewing the spec before writing code caught problems that would have been expe
 - a command-context type that would have forced `src/commands/` to import CodeMirror;
 - two different meanings of "saved": the spec now says a committed version exists only after `^KS`/`^KD`, and snapshots are recovery points that never advance it.
 
-Compared with prompting directly, the spec gave every later change an ID to point at. Each subtask cites its requirement, the reviewer agent checks that traceability, and the generated task list shows what is still open.
+Compared with prompting directly, the spec gave every later change an ID to point at. Each subtask cites its requirement, the reviewer agent is configured to check traceability, and the generated task list shows what is still open.
 
 ### Bugfix spec: `comprehensive-application-audit-fixes`
 
@@ -130,16 +130,19 @@ The specs were created in the Kiro IDE spec workflow (it writes the `.config.kir
 ## 9. Verification
 
 ```bash
-npm run verify        # typecheck + lint + unit/property tests
+npm run typecheck
+npm run lint
+npm run test:unit -- --pool=threads --maxWorkers=2
+npx playwright install chromium
 npm run test:e2e      # Playwright, Chromium
 npm run check:pure    # module-boundary guard
 npm run build
 ```
 
-Current results: 152 unit and property tests across 33 files, and 44 Playwright tests, all passing.
+The submission build passed 206 unit and property tests across 35 files and 52 Chromium tests. A separate fresh-profile check on the live demo ran a real rewrite, accepted and saved it, and reopened the exact accepted text after reload.
 
-## 10. What Kiro did not do
+## 10. Release verification and publishing
 
-- Cloudflare provider spending caps and real-provider error mapping (`T-M4-18`) are still open.
+- The deployed gateway uses a request allowance enforced by a SQLite-backed Durable Object. Staging and live checks exercised stream completion and the editor flow. The allowance caps requests from this Worker. Cloudflare account billing is managed separately.
 - The 8B model named in the first design returned the instruction word instead of a rewrite. The deployed model is `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, and `/v1/health` reports it.
 - Recording the demo, publishing the blog post and posting on social media are manual steps.
