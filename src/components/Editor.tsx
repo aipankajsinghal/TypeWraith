@@ -335,7 +335,10 @@ export default function Editor({
             },
           });
         } else if (effect === 'ghost-accept') {
-          ai.accept();
+          const undo = resolveBindings(prefsRef.current.keyboardMode).find(
+            ({ id }) => id === 'undo',
+          );
+          ai.accept(undo?.combos.map(formatCombo).join(' '));
         } else if (effect === 'ghost-reject') {
           ai.reject();
         } else if (effect === 'save') {

@@ -2,6 +2,18 @@ import { expect, test } from '@playwright/test';
 import { openNewDocument } from './helpers';
 
 test.describe('editor', () => {
+  test('undoes ordinary typing with Alt+U in Compatible mode', async ({ page }) => {
+    await openNewDocument(page);
+    await expect(page.getByTestId('status-mode')).toHaveText('COMPATIBLE');
+
+    const content = page.locator('.cm-content');
+    await page.keyboard.type('ordinary typing');
+    await expect(content).toHaveText('ordinary typing');
+
+    await page.keyboard.press('Alt+u');
+    await expect(content).toHaveText('');
+  });
+
   test('types text and moves with the diamond keys', async ({ page }) => {
     await openNewDocument(page);
 
@@ -56,7 +68,7 @@ test.describe('editor', () => {
 
     await expect(page.locator('.cm-content')).toHaveText('');
 
-    await page.keyboard.press('Control+u');
+    await page.keyboard.press('Alt+u');
     const restored = await page.locator('.cm-content').innerText();
     expect(restored).toBe(before);
   });

@@ -15,7 +15,7 @@ import {
   closeCompletion,
   completionStatus,
 } from '@codemirror/autocomplete';
-import { Compartment, EditorState } from '@codemirror/state';
+import { Compartment, EditorState, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { resolveBindings } from '../commands/keymap';
 import type { CommandRegistry } from '../commands/registry';
@@ -191,7 +191,8 @@ export function createEditor(options: EditorOptions): EditorHandle {
         interactionDelay: 0,
         icons: false,
       }),
-      keydown,
+      // TypeWraith's Alt+U must precede CodeMirror's selection redo binding.
+      Prec.high(keydown),
       keymap.of([
         ...historyKeymap,
         {

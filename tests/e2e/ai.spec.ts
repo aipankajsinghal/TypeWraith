@@ -23,8 +23,10 @@ async function runDirective(page: import('@playwright/test').Page) {
 }
 
 test.describe('AI ghost text', () => {
-  test('streams a suggestion, accepts it as one edit, and undoes it', async ({ page }) => {
+  test('accepts a rewrite and restores the exact draft with Alt+U', async ({ page }) => {
     await openWithDirective(page);
+    const content = page.locator('.cm-content');
+    const before = await content.innerText();
     await runDirective(page);
 
     await expect(page.locator('.cm-ghost-text')).toHaveText('A tighter, clearer version.');
@@ -34,13 +36,13 @@ test.describe('AI ghost text', () => {
     await page.keyboard.press('Alt+k');
     await page.keyboard.press('g');
 
-    const content = page.locator('.cm-content');
     await expect(content).toContainText('A tighter, clearer version.');
     await expect(content).not.toContainText('Old paragraph text.');
     await expect(page.locator('.cm-ghost-text')).toHaveCount(0);
+    await expect(page.getByTestId('status')).toContainText('Alt+U to undo');
 
-    await page.keyboard.press('Control+u');
-    await expect(content).toContainText('Old paragraph text.');
+    await page.keyboard.press('Alt+u');
+    await expect.poll(() => content.innerText()).toBe(before);
   });
 
   test('rejects with Escape without changing the document', async ({ page }) => {
@@ -76,7 +78,7 @@ test.describe('AI ghost text', () => {
     await page.keyboard.press('Alt+k');
     await page.keyboard.press('g');
     await expect(page.locator('.cm-content')).toContainText('A tighter, clearer version.');
-    await page.keyboard.press('Control+u');
+    await page.keyboard.press('Control+z');
     await expect(page.locator('.cm-content')).not.toContainText('A tighter, clearer version.');
   });
 

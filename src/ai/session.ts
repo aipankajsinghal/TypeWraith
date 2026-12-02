@@ -200,7 +200,7 @@ export class AiSession {
     });
   }
 
-  accept(): void {
+  accept(undoLabel?: string): void {
     const acceptance = this.ghost.accept();
     if (!acceptance) {
       this.emit({ message: 'No AI suggestion to accept' });
@@ -226,7 +226,11 @@ export class AiSession {
       },
       insertion.caret,
     );
-    this.emit({ phase: 'idle', card: null, message: 'AI accepted — ^U to undo' });
+    this.emit({
+      phase: 'idle',
+      card: null,
+      message: undoLabel ? `AI accepted — ${undoLabel} to undo` : 'AI accepted',
+    });
   }
 
   /** Called on every document change; drops a suggestion the edit invalidated. */
